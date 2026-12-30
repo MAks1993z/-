@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import {
   ArrowLeft,
   LogIn,
@@ -17,7 +17,7 @@ import {
 import { PdfArticleView } from './components/PdfArticleView';
 import { HomeEditorModal } from './components/HomeEditorModal';
 import { EntryEditorModal } from './components/EntryEditorModal';
-import { auth, googleProvider, OWNER_EMAIL, testConnection } from './lib/firebase';
+import { auth, OWNER_EMAIL, signInWithGoogleForOwner, testConnection } from './lib/firebase';
 import { loadPublicSiteOverlay } from './lib/siteStore';
 import {
   DEFAULT_HOME_CONFIG,
@@ -243,8 +243,8 @@ export default function App() {
   const handleSignIn = async () => {
     setAuthBusy(true);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      if (result.user.email?.toLowerCase() === OWNER_EMAIL.toLowerCase()) {
+      const signedInUser = await signInWithGoogleForOwner();
+      if (signedInUser.email?.toLowerCase() === OWNER_EMAIL.toLowerCase()) {
         showToast('Вы вошли в режим редактора.');
       } else {
         showToast('Этот аккаунт не имеет прав редактора сайта.');

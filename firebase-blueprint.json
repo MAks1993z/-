@@ -208,7 +208,12 @@
         "backupPdfUrl": {
           "type": "string",
           "maxLength": 1000,
-          "description": "Relative path or HTTPS URL to the source PDF."
+          "description": "Relative path or HTTPS URL to an optional archive document."
+        },
+        "driveFolderUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional Google Drive folder URL linked to this article gallery."
         },
         "paragraphs": {
           "type": "array",
@@ -216,7 +221,7 @@
         },
         "galleryImages": {
           "type": "array",
-          "description": "Optional secondary image objects (max 30)."
+          "description": "Optional secondary image objects (max 100)."
         },
         "highlights": {
           "type": "array",

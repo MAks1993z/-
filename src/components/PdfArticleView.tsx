@@ -30,17 +30,40 @@ export function PdfArticleView({
   onBackToSection,
   onSelectEntry,
 }: PdfArticleViewProps) {
-  const [zoomImg, setZoomImg] = useState<{ url: string; caption: string } | null>(
-    null
-  );
+  const allImages: { url: string; caption: string }[] = [
+    ...(entry.heroImageUrl
+      ? [{ url: entry.heroImageUrl, caption: entry.heroCaption ?? entry.title }]
+      : []),
+    ...(entry.galleryImages ?? []).map((g) => ({
+      url: g.url,
+      caption: g.caption,
+    })),
+  ];
+
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    setZoomIndex(null);
+  }, [entry.id]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setZoomImg(null);
+      if (zoomIndex === null) return;
+      if (e.key === 'Escape') {
+        setZoomIndex(null);
+      } else if (e.key === 'ArrowRight' && allImages.length > 1) {
+        setZoomIndex((prev) => (prev === null ? null : (prev + 1) % allImages.length));
+      } else if (e.key === 'ArrowLeft' && allImages.length > 1) {
+        setZoomIndex((prev) =>
+          prev === null ? null : (prev - 1 + allImages.length) % allImages.length
+        );
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [zoomIndex, allImages.length]);
+
+  const activeZoom = zoomIndex !== null ? allImages[zoomIndex] : null;
 
   const hasFacts = Boolean(
     entry.period ||
@@ -100,12 +123,7 @@ export function PdfArticleView({
             <figure>
               <button
                 type="button"
-                onClick={() =>
-                  setZoomImg({
-                    url: entry.heroImageUrl!,
-                    caption: entry.heroCaption ?? entry.title,
-                  })
-                }
+                onClick={() => setZoomIndex(0)}
                 className="block w-full bg-white border border-[#1C1917]/12 p-2 shadow-sm cursor-pointer group overflow-hidden"
               >
                 <div className="aspect-[16/10] w-full overflow-hidden bg-[#EFEAE1]">
@@ -147,34 +165,42 @@ export function PdfArticleView({
             ))}
           </div>
 
-          {/* Secondary gallery */}
+          {/* Gallery (including photos imported from Google Drive folder) */}
           {entry.galleryImages && entry.galleryImages.length > 0 && (
             <div className="pt-6 border-t border-[#1C1917]/12">
-              <p className="text-xs font-medium tracking-wider text-[#57534E] mb-4">
-                Дополнительные иллюстрации
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <p className="text-xs font-medium tracking-wider text-[#57534E]">
+                  Фотогалерея ({entry.galleryImages.length})
+                </p>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {entry.galleryImages.map((img) => (
-                  <figure key={img.url}>
-                    <button
-                      type="button"
-                      onClick={() => setZoomImg(img)}
-                      className="block w-full bg-white border border-[#1C1917]/12 p-1.5 shadow-sm cursor-pointer group overflow-hidden"
-                    >
-                      <div className="aspect-[4/3] w-full overflow-hidden bg-[#EFEAE1]">
-                        <img
-                          src={img.url}
-                          alt={img.caption}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                      </div>
-                    </button>
-                    <figcaption className="mt-2 text-xs font-serif italic text-[#57534E] leading-snug">
-                      {img.caption}
-                    </figcaption>
-                  </figure>
-                ))}
+                {entry.galleryImages.map((img, gIdx) => {
+                  const lightboxIdx = entry.heroImageUrl ? gIdx + 1 : gIdx;
+                  return (
+                    <figure key={`${img.url}-${gIdx}`}>
+                      <button
+                        type="button"
+                        onClick={() => setZoomIndex(lightboxIdx)}
+                        className="block w-full bg-white border border-[#1C1917]/12 p-1.5 shadow-sm cursor-pointer group overflow-hidden"
+                      >
+                        <div className="aspect-[4/3] w-full overflow-hidden bg-[#EFEAE1]">
+                          <img
+                            src={img.url}
+                            alt={img.caption || entry.title}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                        </div>
+                      </button>
+                      {img.caption && (
+                        <figcaption className="mt-2 text-xs font-serif italic text-[#57534E] leading-snug">
+                          {img.caption}
+                        </figcaption>
+                      )}
+                    </figure>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -431,36 +457,70 @@ export function PdfArticleView({
         </nav>
       )}
 
-      {/* Quiet Zoom Lightbox */}
-      {zoomImg && (
+      {/* Quiet Zoom Lightbox with Keyboard / Button Navigation */}
+      {activeZoom && zoomIndex !== null && (
         <div
-          className="fixed inset-0 z-50 bg-[#1C1917]/92 flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-50 bg-[#1C1917]/94 flex items-center justify-center p-4 sm:p-8"
           role="dialog"
           aria-modal="true"
-          onClick={() => setZoomImg(null)}
+          onClick={() => setZoomIndex(null)}
         >
           <button
             type="button"
-            onClick={() => setZoomImg(null)}
+            onClick={() => setZoomIndex(null)}
             aria-label="Закрыть просмотр"
             className="absolute top-5 right-5 p-2 text-white/80 hover:text-white cursor-pointer"
           >
             <X className="w-6 h-6" strokeWidth={1.75} />
           </button>
+
+          {allImages.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setZoomIndex((zoomIndex - 1 + allImages.length) % allImages.length);
+              }}
+              aria-label="Предыдущее фото"
+              className="absolute left-3 sm:left-6 p-3 text-white/80 hover:text-white cursor-pointer"
+            >
+              <ArrowLeft className="w-6 h-6" strokeWidth={1.75} />
+            </button>
+          )}
+
           <figure
-            className="max-w-5xl w-full flex flex-col items-center gap-3"
+            className="max-w-5xl w-full flex flex-col items-center gap-3 px-10"
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={zoomImg.url}
-              alt={zoomImg.caption}
+              src={activeZoom.url}
+              alt={activeZoom.caption || entry.title}
               referrerPolicy="no-referrer"
-              className="max-h-[82vh] w-auto object-contain bg-[#1C1917]"
+              className="max-h-[80vh] w-auto object-contain bg-[#1C1917]"
             />
-            <figcaption className="text-xs sm:text-sm font-serif italic text-white/80 text-center max-w-2xl">
-              {zoomImg.caption}
+            <figcaption className="text-xs sm:text-sm font-serif italic text-white/80 text-center max-w-2xl flex flex-col items-center gap-1">
+              {activeZoom.caption && <span>{activeZoom.caption}</span>}
+              {allImages.length > 1 && (
+                <span className="font-mono text-[11px] not-italic text-white/55 tabular-nums">
+                  {zoomIndex + 1} / {allImages.length}
+                </span>
+              )}
             </figcaption>
           </figure>
+
+          {allImages.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setZoomIndex((zoomIndex + 1) % allImages.length);
+              }}
+              aria-label="Следующее фото"
+              className="absolute right-3 sm:right-6 p-3 text-white/80 hover:text-white cursor-pointer"
+            >
+              <ArrowRight className="w-6 h-6" strokeWidth={1.75} />
+            </button>
+          )}
         </div>
       )}
     </article>

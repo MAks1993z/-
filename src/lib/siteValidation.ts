@@ -16,6 +16,7 @@ export type ExtendedSectionKey =
 
 export interface EditableSiteEntry extends Omit<EncyclopediaEntry, 'section'> {
   section: ExtendedSectionKey;
+  driveFolderUrl?: string;
   isCustom?: boolean;
   isOverridden?: boolean;
   authorUid?: string;
@@ -105,7 +106,7 @@ export const FIELD_LIMITS = {
   heroCaption: 500,
   paragraph: 8000,
   maxParagraphs: 80,
-  maxGallery: 30,
+  maxGallery: 100,
   maxHighlights: 12,
   maxSchedule: 20,
   maxTimeline: 40,
@@ -228,6 +229,7 @@ export interface EntryDraftInput {
   heroImageUrl: string;
   heroCaption: string;
   backupPdfUrl: string;
+  driveFolderUrl: string;
   paragraphs: string[];
   galleryImages: EncyclopediaImage[];
   highlights: EncyclopediaHighlightGroup[];
@@ -267,6 +269,9 @@ export function validateEntryDraft(draft: EntryDraftInput): string | null {
   }
   if (draft.backupPdfUrl.trim() && !isValidAssetUrl(draft.backupPdfUrl)) {
     return 'Ссылка на документ должна начинаться с / или https://.';
+  }
+  if (draft.driveFolderUrl.trim() && !isValidAssetUrl(draft.driveFolderUrl)) {
+    return 'Ссылка на папку Google Диска должна начинаться с https://.';
   }
   if (draft.paragraphs.length > FIELD_LIMITS.maxParagraphs) {
     return `Максимум ${FIELD_LIMITS.maxParagraphs} абзацев в одной статье.`;

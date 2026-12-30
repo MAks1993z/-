@@ -1,14 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { FolderOpen, Plus, RefreshCw, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import {
   EditableSiteEntry,
   EntryDraftInput,
   EXTENDED_SECTION_METAS,
   ExtendedSectionKey,
+  FIELD_LIMITS,
   slugifyEntryId,
   validateEntryDraft,
 } from '../lib/siteValidation';
 import { deleteSiteEntry, saveSiteEntry } from '../lib/siteStore';
+import {
+  buildDriveImageUrl,
+  cleanTitleFromFilename,
+  DriveApiError,
+  DriveFileItem,
+  extractDriveFolderId,
+  listDriveFolderContents,
+} from '../lib/driveClient';
+import { clearDriveAccessToken, ensureDriveAccessToken } from '../lib/firebase';
 
 type EditorTab = 'main' | 'text' | 'facts' | 'media';
 
@@ -48,6 +58,7 @@ function buildInitialDraft(
       heroImageUrl: initialEntry.heroImageUrl ?? '',
       heroCaption: initialEntry.heroCaption ?? '',
       backupPdfUrl: initialEntry.backupPdfUrl ?? '',
+      driveFolderUrl: initialEntry.driveFolderUrl ?? '',
       paragraphs: [...initialEntry.paragraphs],
       galleryImages: (initialEntry.galleryImages ?? []).map((g) => ({
         url: g.url,
@@ -88,6 +99,7 @@ function buildInitialDraft(
     heroImageUrl: '',
     heroCaption: '',
     backupPdfUrl: '',
+    driveFolderUrl: '',
     paragraphs: [],
     galleryImages: [],
     highlights: [],
@@ -118,6 +130,10 @@ export function EntryEditorModal({
   const [removing, setRemoving] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [driveLoading, setDriveLoading] = useState(false);
+  const [driveStatus, setDriveStatus] = useState<string | null>(null);
+  const [driveSubfolders, setDriveSubfolders] = useState<DriveFileItem[]>([]);
+  const [confirmClearGallery, setConfirmClearGallery] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -130,6 +146,91 @@ export function EntryEditorModal({
   const update = <K extends keyof EntryDraftInput>(key: K, value: EntryDraftInput[K]) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
     setError(null);
+  };
+
+  const handleLoadFromDrive = async (explicitFolderId?: string, retryFreshAuth = false) => {
+    const rawInput = explicitFolderId
+      ? `https://drive.google.com/drive/folders/${explicitFolderId}`
+      : draft.driveFolderUrl.trim();
+    if (!rawInput) {
+      setError('Вставьте ссылку на папку Google Диска.');
+      return;
+    }
+    const folderId = extractDriveFolderId(rawInput);
+    if (!folderId) {
+      setError('Не удалось определить папку по этой ссылке.');
+      return;
+    }
+
+    setDriveLoading(true);
+    setDriveStatus(null);
+    setDriveSubfolders([]);
+    setError(null);
+
+    try {
+      const token = await ensureDriveAccessToken(retryFreshAuth);
+      const result = await listDriveFolderContents(folderId, token);
+      setDriveSubfolders(result.folders);
+
+      if (result.images.length === 0) {
+        if (result.folders.length > 0) {
+          setDriveStatus(
+            `Прямо в этой папке нет фото, но найдены подпапки (${result.folders.length}). Выберите нужную ниже:`
+          );
+        } else {
+          setDriveStatus('В этой папке не найдено изображений.');
+        }
+        if (explicitFolderId) {
+          update('driveFolderUrl', rawInput);
+        }
+        return;
+      }
+
+      const existingUrls = new Set(draft.galleryImages.map((img) => img.url.trim()));
+      const additions = result.images
+        .map((file) => ({
+          url: buildDriveImageUrl(file.id, 1600),
+          caption: cleanTitleFromFilename(file.name),
+        }))
+        .filter((img) => !existingUrls.has(img.url));
+
+      const remainingSlots = Math.max(0, FIELD_LIMITS.maxGallery - draft.galleryImages.length);
+      const toAdd = additions.slice(0, remainingSlots);
+      const nextGallery = [...draft.galleryImages, ...toAdd];
+
+      setDraft((prev) => ({
+        ...prev,
+        driveFolderUrl: rawInput,
+        galleryImages: nextGallery,
+      }));
+
+      if (toAdd.length === 0 && additions.length === 0) {
+        setDriveStatus(`Все фото из папки (${result.images.length}) уже добавлены в галерею.`);
+      } else if (additions.length > remainingSlots) {
+        setDriveStatus(
+          `Добавлено ${toAdd.length} фото (достигнут лимит ${FIELD_LIMITS.maxGallery} фото на статью). Не забудьте нажать «Сохранить».`
+        );
+      } else {
+        setDriveStatus(
+          `Добавлено фото из Google Диска: ${toAdd.length} (всего в галерее: ${nextGallery.length}). Нажмите «Сохранить», чтобы опубликовать их на сайте.`
+        );
+      }
+    } catch (err) {
+      if (err instanceof DriveApiError && err.status === 401 && !retryFreshAuth) {
+        clearDriveAccessToken();
+        setDriveLoading(false);
+        await handleLoadFromDrive(explicitFolderId, true);
+        return;
+      }
+      if (err instanceof DriveApiError) {
+        setError(err.message);
+      } else {
+        setError('Не удалось получить доступ к папке Google Диска. Проверьте всплывающие окна и попробуйте снова.');
+      }
+      console.error(err);
+    } finally {
+      setDriveLoading(false);
+    }
   };
 
   const handleSave = async () => {
@@ -181,6 +282,7 @@ export function EntryEditorModal({
         heroImageUrl: prepared.heroImageUrl.trim() || undefined,
         heroCaption: prepared.heroCaption.trim() || undefined,
         backupPdfUrl: prepared.backupPdfUrl.trim(),
+        driveFolderUrl: prepared.driveFolderUrl.trim() || undefined,
         paragraphs: prepared.paragraphs,
         galleryImages: prepared.galleryImages.filter((g) => g.url.trim()),
         highlights: prepared.highlights
@@ -643,69 +745,191 @@ export function EntryEditorModal({
 
           {tab === 'media' && (
             <div className="space-y-6">
-              {/* Gallery */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#57534E]">
-                    Дополнительные фотографии ({draft.galleryImages.length})
-                  </span>
+              {/* Google Drive Folder Importer */}
+              <div className="bg-white border border-[#1C1917]/15 p-4 sm:p-5 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <FolderOpen className="w-4 h-4 text-[#1E3A8A] shrink-0 mt-0.5" strokeWidth={1.75} />
+                  <div>
+                    <p className="text-xs font-medium text-[#1C1917]">
+                      Папка с фотографиями на Google Диске
+                    </p>
+                    <p className="mt-1 text-[11px] text-[#57534E] leading-relaxed">
+                      Вставьте ссылку на папку и нажмите «Загрузить фото». Чтобы снимки видели
+                      все посетители сайта, откройте доступ к папке:{' '}
+                      <span className="font-medium text-[#1C1917]">
+                        Поделиться → Все, у кого есть ссылка — Читатель
+                      </span>
+                      .
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={draft.driveFolderUrl}
+                    onChange={(e) => update('driveFolderUrl', e.target.value)}
+                    placeholder="https://drive.google.com/drive/folders/..."
+                    className="flex-1 px-3 py-2 bg-[#F7F4EE]/50 border border-[#1C1917]/15 font-mono text-xs text-[#1C1917] focus:outline-none focus:border-[#1E3A8A]"
+                  />
                   <button
                     type="button"
-                    onClick={() =>
-                      update('galleryImages', [
-                        ...draft.galleryImages,
-                        { url: '', caption: '' },
-                      ])
-                    }
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#1E3A8A] hover:underline cursor-pointer"
+                    disabled={driveLoading}
+                    onClick={() => handleLoadFromDrive()}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#1E3A8A] hover:bg-[#172E6E] text-white transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
                   >
-                    <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-                    <span>Добавить фото</span>
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${driveLoading ? 'animate-spin' : ''}`}
+                      strokeWidth={1.75}
+                    />
+                    <span>
+                      {driveLoading
+                        ? 'Загрузка...'
+                        : draft.galleryImages.length > 0
+                        ? 'Обновить фото из папки'
+                        : 'Загрузить фото из папки'}
+                    </span>
                   </button>
+                </div>
+
+                {driveStatus && (
+                  <p className="text-xs text-[#1E3A8A] bg-[#1E3A8A]/8 px-3 py-2 leading-snug">
+                    {driveStatus}
+                  </p>
+                )}
+
+                {driveSubfolders.length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    <p className="text-[11px] font-medium text-[#57534E]">
+                      Подпапки внутри:
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {driveSubfolders.map((folder) => (
+                        <button
+                          key={folder.id}
+                          type="button"
+                          disabled={driveLoading}
+                          onClick={() => handleLoadFromDrive(folder.id)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-[#EFEAE1] hover:bg-[#1C1917] hover:text-[#F7F4EE] text-[#1C1917] transition-colors cursor-pointer"
+                        >
+                          <FolderOpen className="w-3 h-3" strokeWidth={1.75} />
+                          <span>{folder.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Gallery */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#57534E]">
+                    Фотогалерея статьи ({draft.galleryImages.length} / {FIELD_LIMITS.maxGallery})
+                  </span>
+                  <div className="flex items-center gap-3">
+                    {draft.galleryImages.length > 0 &&
+                      (confirmClearGallery ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs">
+                          <span className="text-[#57534E]">Очистить?</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              update('galleryImages', []);
+                              setConfirmClearGallery(false);
+                            }}
+                            className="text-red-700 font-medium hover:underline cursor-pointer"
+                          >
+                            Да
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmClearGallery(false)}
+                            className="text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+                          >
+                            Нет
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearGallery(true)}
+                          className="text-xs text-[#57534E] hover:text-red-700 cursor-pointer"
+                        >
+                          Очистить список
+                        </button>
+                      ))}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        update('galleryImages', [
+                          ...draft.galleryImages,
+                          { url: '', caption: '' },
+                        ])
+                      }
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#1E3A8A] hover:underline cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>Добавить вручную</span>
+                    </button>
+                  </div>
                 </div>
                 <div className="space-y-3">
                   {draft.galleryImages.map((img, idx) => (
                     <div
-                      key={idx}
-                      className="bg-white border border-[#1C1917]/12 p-3 space-y-2"
+                      key={`${idx}-${img.url.slice(0, 24)}`}
+                      className="bg-white border border-[#1C1917]/12 p-3 flex gap-3 items-start"
                     >
-                      <div className="flex items-center gap-2">
+                      {img.url.trim() && (
+                        <div className="w-20 h-16 shrink-0 overflow-hidden bg-[#EFEAE1] border border-[#1C1917]/10">
+                          <img
+                            src={img.url}
+                            alt={img.caption || 'Фото'}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={img.url}
+                            onChange={(e) => {
+                              const next = [...draft.galleryImages];
+                              next[idx] = { ...next[idx], url: e.target.value };
+                              update('galleryImages', next);
+                            }}
+                            placeholder="/assets/... или https://..."
+                            className="flex-1 min-w-0 px-2.5 py-1.5 border border-[#1C1917]/15 font-mono text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              update(
+                                'galleryImages',
+                                draft.galleryImages.filter((_, i) => i !== idx)
+                              )
+                            }
+                            aria-label="Удалить фото"
+                            className="p-1.5 text-[#57534E] hover:text-red-700 cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                        </div>
                         <input
                           type="text"
-                          value={img.url}
+                          value={img.caption}
                           onChange={(e) => {
                             const next = [...draft.galleryImages];
-                            next[idx] = { ...next[idx], url: e.target.value };
+                            next[idx] = { ...next[idx], caption: e.target.value };
                             update('galleryImages', next);
                           }}
-                          placeholder="/assets/... или https://..."
-                          className="flex-1 px-2.5 py-1.5 border border-[#1C1917]/15 font-mono text-xs"
+                          placeholder="Подпись к фотографии"
+                          className="w-full px-2.5 py-1.5 border border-[#1C1917]/15 text-xs"
                         />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            update(
-                              'galleryImages',
-                              draft.galleryImages.filter((_, i) => i !== idx)
-                            )
-                          }
-                          aria-label="Удалить фото"
-                          className="p-1.5 text-[#57534E] hover:text-red-700 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        </button>
                       </div>
-                      <input
-                        type="text"
-                        value={img.caption}
-                        onChange={(e) => {
-                          const next = [...draft.galleryImages];
-                          next[idx] = { ...next[idx], caption: e.target.value };
-                          update('galleryImages', next);
-                        }}
-                        placeholder="Подпись к фотографии"
-                        className="w-full px-2.5 py-1.5 border border-[#1C1917]/15 text-xs"
-                      />
                     </div>
                   ))}
                 </div>

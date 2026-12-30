@@ -62,6 +62,10 @@ export function cleanTitleFromFilename(name: string): string {
     .trim();
 }
 
+export function buildDriveImageUrl(fileId: string, size = 1600): string {
+  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${size}`;
+}
+
 export async function listDriveFolderContents(
   folderId: string,
   accessToken: string

@@ -1,7 +1,16 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  reauthenticateWithPopup,
+  signInWithPopup,
+  User,
+} from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+
+export const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.readonly'];
 
 const app = initializeApp(firebaseConfig);
 
@@ -9,6 +18,52 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+for (const scope of DRIVE_SCOPES) {
+  googleProvider.addScope(scope);
+}
+
+// In-memory cache only (never store OAuth access tokens in localStorage/sessionStorage)
+let cachedDriveAccessToken: string | null = null;
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    cachedDriveAccessToken = null;
+  }
+});
+
+export function setDriveAccessToken(token: string | null): void {
+  cachedDriveAccessToken = token;
+}
+
+export function clearDriveAccessToken(): void {
+  cachedDriveAccessToken = null;
+}
+
+export async function signInWithGoogleForOwner(): Promise<User> {
+  const result = await signInWithPopup(auth, googleProvider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  if (credential?.accessToken) {
+    cachedDriveAccessToken = credential.accessToken;
+  }
+  return result.user;
+}
+
+export async function ensureDriveAccessToken(forceRefresh = false): Promise<string> {
+  if (!forceRefresh && cachedDriveAccessToken) {
+    return cachedDriveAccessToken;
+  }
+
+  const result = auth.currentUser
+    ? await reauthenticateWithPopup(auth.currentUser, googleProvider)
+    : await signInWithPopup(auth, googleProvider);
+
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  if (!credential?.accessToken) {
+    throw new Error('Не удалось получить доступ к Google Диску.');
+  }
+  cachedDriveAccessToken = credential.accessToken;
+  return cachedDriveAccessToken;
+}
 
 export const OWNER_EMAIL = 'kashkomaksim@gmail.com';
 

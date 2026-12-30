@@ -177,6 +177,7 @@ service cloud.firestore {
           'heroImageUrl',
           'heroCaption',
           'backupPdfUrl',
+          'driveFolderUrl',
           'paragraphs',
           'galleryImages',
           'highlights',
@@ -209,8 +210,9 @@ service cloud.firestore {
         && isValidOptionalUrl(data, 'heroImageUrl', 1000)
         && isOptionalString(data, 'heroCaption', 500)
         && isValidOptionalUrl(data, 'backupPdfUrl', 1000)
+        && isValidOptionalUrl(data, 'driveFolderUrl', 1000)
         && isValidStringList(data.paragraphs, 80)
-        && isValidMapList(data.galleryImages, 30)
+        && isValidMapList(data.galleryImages, 100)
         && isValidMapList(data.highlights, 12)
         && isValidMapList(data.serviceSchedule, 20)
         && isValidMapList(data.timeline, 40)
@@ -303,6 +305,7 @@ service cloud.firestore {
           'heroImageUrl',
           'heroCaption',
           'backupPdfUrl',
+          'driveFolderUrl',
           'paragraphs',
           'galleryImages',
           'highlights',
