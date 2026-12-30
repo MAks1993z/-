@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  FileText,
   MapPin,
   Pencil,
   X,
@@ -66,36 +65,22 @@ export function PdfArticleView({
           <span>{sectionLabel}</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-4">
-          {canEdit && onEdit && (
-            <button
-              type="button"
-              onClick={onEdit}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors cursor-pointer"
-            >
-              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>Редактировать статью</span>
-            </button>
-          )}
-          {entry.backupPdfUrl && (
-            <a
-              href={entry.backupPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E3A8A] hover:underline whitespace-nowrap"
-            >
-              <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>Открыть исходный PDF (стр. {entry.pageCode})</span>
-              <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
-            </a>
-          )}
-        </div>
+        {canEdit && onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors cursor-pointer"
+          >
+            <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>Редактировать статью</span>
+          </button>
+        )}
       </div>
 
       {/* Title Block */}
       <header className="mt-8 max-w-4xl">
         <p className="text-xs font-mono text-[#57534E] tabular-nums mb-2.5">
-          Страница {entry.pageCode} · {entry.period}
+          {entry.period}
         </p>
         <h1 className="font-serif text-[clamp(2rem,4vw,3.35rem)] font-semibold leading-[1.08] tracking-tight text-[#1C1917]">
           {entry.title}
@@ -162,11 +147,11 @@ export function PdfArticleView({
             ))}
           </div>
 
-          {/* Secondary extracted PDF gallery */}
+          {/* Secondary gallery */}
           {entry.galleryImages && entry.galleryImages.length > 0 && (
             <div className="pt-6 border-t border-[#1C1917]/12">
               <p className="text-xs font-medium tracking-wider text-[#57534E] mb-4">
-                Дополнительные иллюстрации из PDF
+                Дополнительные иллюстрации
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 {entry.galleryImages.map((img) => (
@@ -418,7 +403,7 @@ export function PdfArticleView({
               >
                 <p className="inline-flex items-center gap-1.5 text-xs text-[#57534E] group-hover:text-[#1E3A8A]">
                   <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>Предыдущая · стр. {prevEntry.pageCode}</span>
+                  <span>Предыдущая</span>
                 </p>
                 <p className="mt-1 font-serif text-xl font-semibold text-[#1C1917] group-hover:text-[#1E3A8A] transition-colors">
                   {prevEntry.shortTitle}
@@ -434,7 +419,7 @@ export function PdfArticleView({
                 className="group text-left sm:text-right cursor-pointer"
               >
                 <p className="inline-flex items-center gap-1.5 text-xs text-[#57534E] group-hover:text-[#1E3A8A]">
-                  <span>Следующая · стр. {nextEntry.pageCode}</span>
+                  <span>Следующая</span>
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </p>
                 <p className="mt-1 font-serif text-xl font-semibold text-[#1C1917] group-hover:text-[#1E3A8A] transition-colors">

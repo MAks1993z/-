@@ -404,13 +404,13 @@ export function EntryEditorModal({
 
               <label className="block space-y-1.5 pt-2 border-t border-[#1C1917]/10">
                 <span className="text-xs font-medium text-[#57534E]">
-                  Ссылка на исходный PDF (необязательно)
+                  Ссылка на архивный документ (необязательно)
                 </span>
                 <input
                   type="text"
                   value={draft.backupPdfUrl}
                   onChange={(e) => update('backupPdfUrl', e.target.value)}
-                  placeholder="https://... или /assets/aistudio/..."
+                  placeholder="https://... или /assets/..."
                   className="w-full px-3 py-2 bg-white border border-[#1C1917]/15 font-mono text-xs text-[#1C1917] focus:outline-none focus:border-[#1E3A8A]"
                 />
               </label>
@@ -857,7 +857,7 @@ export function EntryEditorModal({
               (confirmRemove ? (
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-[#57534E]">
-                    {initialEntry.isCustom ? 'Удалить статью?' : 'Вернуть исходный PDF?'}
+                    {initialEntry.isCustom ? 'Удалить статью?' : 'Вернуть исходную версию?'}
                   </span>
                   <button
                     type="button"
@@ -889,7 +889,7 @@ export function EntryEditorModal({
                   ) : (
                     <>
                       <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      <span>Сбросить к исходному PDF</span>
+                      <span>Сбросить к исходной версии</span>
                     </>
                   )}
                 </button>

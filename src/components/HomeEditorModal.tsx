@@ -260,7 +260,7 @@ export function HomeEditorModal({
               )
             ) : (
               <span className="text-xs text-[#57534E]">
-                Сейчас показан базовый вариант из PDF
+                Сейчас показан базовый вариант
               </span>
             )}
           </div>

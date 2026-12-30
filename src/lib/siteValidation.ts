@@ -38,13 +38,13 @@ export const DEFAULT_HOME_CONFIG: HomeConfigData = {
   eyebrow: 'Ушачи и Ушачский район · Витебская область',
   heroTitle: 'Память',
   heroDescription:
-    'Исторический архив, собранный исключительно по 38 страницам вашей резервной копии (PDF 001–038).',
+    'Исторический архив г.п. Ушачи и Ушачского района: храмы, архитектура, каменные кресты, документы и страницы памяти.',
   heroImageUrl: HOME_HERO_IMAGE,
   ctaLabel: 'Перейти к разделам',
   sectionsEyebrow: '01. Разделы сайта',
   sectionsHeading: 'Материалы архива',
-  historySectionEyebrow: '02. Главная страница · PDF 001–002',
-  footerLabel: 'Память · Ушачи (на основе 38 страниц PDF)',
+  historySectionEyebrow: '02. История края',
+  footerLabel: 'Память · Исторический архив Ушачей',
   isOverridden: false,
 };
 
@@ -266,7 +266,7 @@ export function validateEntryDraft(draft: EntryDraftInput): string | null {
     return 'Ссылка на карту должна начинаться с / или https://.';
   }
   if (draft.backupPdfUrl.trim() && !isValidAssetUrl(draft.backupPdfUrl)) {
-    return 'Ссылка на PDF должна начинаться с / или https://.';
+    return 'Ссылка на документ должна начинаться с / или https://.';
   }
   if (draft.paragraphs.length > FIELD_LIMITS.maxParagraphs) {
     return `Максимум ${FIELD_LIMITS.maxParagraphs} абзацев в одной статье.`;

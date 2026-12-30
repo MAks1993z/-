@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import {
   ArrowLeft,
-  ArrowUpRight,
-  FileText,
   LogIn,
   LogOut,
   Pencil,
@@ -436,10 +434,10 @@ export default function App() {
               <div className="mt-8 pb-8 border-b border-[#1C1917]/12 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
                 <div>
                   <p className="font-serif text-3xl sm:text-4xl font-semibold text-[#1C1917] tabular-nums">
-                    38
+                    {sectionCounts.churches ?? 0}
                   </p>
                   <p className="mt-1 text-xs sm:text-sm text-[#57534E]">
-                    Исходных PDF-страниц
+                    Храмов и святынь
                   </p>
                 </div>
                 <div>
@@ -554,32 +552,18 @@ export default function App() {
                       {historyEntry.title}
                     </h2>
                   </div>
-                  <div className="flex flex-wrap items-center gap-4">
-                    {isOwner && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEntryEditorState({ mode: 'edit', entry: historyEntry })
-                        }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        <span>Редактировать очерк</span>
-                      </button>
-                    )}
-                    {historyEntry.backupPdfUrl && (
-                      <a
-                        href={historyEntry.backupPdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E3A8A] hover:underline whitespace-nowrap shrink-0"
-                      >
-                        <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        <span>Открыть PDF 001</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      </a>
-                    )}
-                  </div>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEntryEditorState({ mode: 'edit', entry: historyEntry })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors cursor-pointer whitespace-nowrap self-start md:self-auto"
+                    >
+                      <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>Редактировать очерк</span>
+                    </button>
+                  )}
                 </div>
 
                 <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
@@ -694,14 +678,6 @@ export default function App() {
               )}
             </div>
 
-            {activeSectionMeta.key === 'churches' && (
-              <p className="mt-6 text-xs text-[#57534E]">
-                Все карточки и фотографии приведены строго по индивидуальным PDF
-                (003–013). В сводной странице PDF 036 подписи части миниатюр были
-                сдвинуты.
-              </p>
-            )}
-
             {activeSectionEntries.length === 0 ? (
               <div className="mt-10 bg-white border border-[#1C1917]/12 p-10 text-center max-w-lg">
                 <p className="font-serif text-2xl font-semibold text-[#1C1917]">
@@ -749,7 +725,7 @@ export default function App() {
                       ) : (
                         <div className="aspect-[4/3] w-full bg-[#EFEAE1] border border-[#1C1917]/12 p-6 flex flex-col justify-between">
                           <span className="font-mono text-xs text-[#57534E] tabular-nums">
-                            Архивное дело · {entry.pageCode}
+                            Архивный документ
                           </span>
                           <span className="font-serif text-2xl font-semibold text-[#1C1917] leading-snug">
                             {entry.shortTitle}
@@ -759,10 +735,6 @@ export default function App() {
                     </button>
 
                     <div className="mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#57534E]">
-                      <span className="font-mono tabular-nums">
-                        {entry.isCustom ? entry.pageCode : `PDF ${entry.pageCode}`}
-                      </span>
-                      <span aria-hidden="true">·</span>
                       <span className="tabular-nums">{entry.period}</span>
                     </div>
 
@@ -908,7 +880,7 @@ export default function App() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-medium text-[#57534E] mb-1">
-                  Раздел с главной страницы (PDF 001)
+                  Раздел архива
                 </p>
                 <h3 className="font-serif text-2xl font-semibold text-[#1C1917]">
                   {pendingModal.title}
@@ -950,12 +922,12 @@ export default function App() {
           }}
           onReset={() => {
             setHomeConfig(DEFAULT_HOME_CONFIG);
-            showToast('Возвращена исходная обложка из PDF.');
+            showToast('Возвращена исходная обложка.');
           }}
         />
       )}
 
-      {/* Owner Entry Editor (Edit existing PDF page or Create new article) */}
+      {/* Owner Entry Editor */}
       {isOwner && entryEditorState && (
         <EntryEditorModal
           mode={entryEditorState.mode}
@@ -994,7 +966,7 @@ export default function App() {
               navigateSection(defaultCreateSection);
               showToast('Статья удалена.');
             } else {
-              showToast('Статья возвращена к исходному PDF.');
+              showToast('Статья возвращена к исходной версии.');
             }
           }}
         />
