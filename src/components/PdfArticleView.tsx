@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
+  Maximize2,
   Pencil,
   X,
 } from 'lucide-react';
@@ -40,11 +43,45 @@ export function PdfArticleView({
     })),
   ];
 
+  const gallery = entry.galleryImages ?? [];
   const [zoomIndex, setZoomIndex] = useState<number | null>(null);
+  const [carouselIndex, setCarouselIndex] = useState(0);
+  const touchStartX = useRef<number | null>(null);
+  const thumbStripRef = useRef<HTMLDivElement | null>(null);
+  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const safeCarouselIndex =
+    gallery.length > 0 ? Math.min(carouselIndex, gallery.length - 1) : 0;
 
   useEffect(() => {
     setZoomIndex(null);
+    setCarouselIndex(0);
+    if (thumbStripRef.current) {
+      thumbStripRef.current.scrollLeft = 0;
+    }
   }, [entry.id]);
+
+  useEffect(() => {
+    const strip = thumbStripRef.current;
+    const activeThumb = thumbRefs.current[safeCarouselIndex];
+    if (!strip || !activeThumb) return;
+    const targetLeft =
+      activeThumb.offsetLeft - strip.clientWidth / 2 + activeThumb.clientWidth / 2;
+    strip.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: 'smooth',
+    });
+  }, [safeCarouselIndex]);
+
+  const goPrevSlide = () => {
+    if (gallery.length < 2) return;
+    setCarouselIndex((prev) => (Math.min(prev, gallery.length - 1) - 1 + gallery.length) % gallery.length);
+  };
+
+  const goNextSlide = () => {
+    if (gallery.length < 2) return;
+    setCarouselIndex((prev) => (Math.min(prev, gallery.length - 1) + 1) % gallery.length);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -165,45 +202,168 @@ export function PdfArticleView({
             ))}
           </div>
 
-          {/* Gallery (including photos imported from Google Drive folder) */}
-          {entry.galleryImages && entry.galleryImages.length > 0 && (
-            <div className="pt-6 border-t border-[#1C1917]/12">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <p className="text-xs font-medium tracking-wider text-[#57534E]">
-                  Фотогалерея ({entry.galleryImages.length})
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {entry.galleryImages.map((img, gIdx) => {
-                  const lightboxIdx = entry.heroImageUrl ? gIdx + 1 : gIdx;
-                  return (
-                    <figure key={`${img.url}-${gIdx}`}>
-                      <button
-                        type="button"
-                        onClick={() => setZoomIndex(lightboxIdx)}
-                        className="block w-full bg-white border border-[#1C1917]/12 p-1.5 shadow-sm cursor-pointer group overflow-hidden"
+          {/* Carousel Gallery (including photos imported from Google Drive folder) */}
+          {gallery.length > 0 && (() => {
+            const activePhoto = gallery[safeCarouselIndex];
+            const lightboxIdx = entry.heroImageUrl
+              ? safeCarouselIndex + 1
+              : safeCarouselIndex;
+            return (
+              <section
+                aria-label="Фотогалерея"
+                className="pt-6 border-t border-[#1C1917]/12 focus:outline-none"
+                tabIndex={gallery.length > 1 ? 0 : undefined}
+                onKeyDown={(e) => {
+                  if (zoomIndex !== null || gallery.length < 2) return;
+                  if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    goNextSlide();
+                  } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    goPrevSlide();
+                  }
+                }}
+              >
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <p className="text-xs font-medium tracking-wider text-[#57534E]">
+                    Фотогалерея
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs text-[#57534E] tabular-nums">
+                      {safeCarouselIndex + 1} / {gallery.length}
+                    </span>
+                    {gallery.length > 1 && (
+                      <div className="flex items-center gap-1 ml-1">
+                        <button
+                          type="button"
+                          onClick={goPrevSlide}
+                          aria-label="Предыдущее фото"
+                          className="p-1.5 border border-[#1C1917]/15 bg-white hover:border-[#1C1917] text-[#1C1917] transition-colors cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={goNextSlide}
+                          aria-label="Следующее фото"
+                          className="p-1.5 border border-[#1C1917]/15 bg-white hover:border-[#1C1917] text-[#1C1917] transition-colors cursor-pointer"
+                        >
+                          <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Main Carousel Slide */}
+                <figure>
+                  <div
+                    className="relative bg-white border border-[#1C1917]/12 p-2 shadow-sm select-none"
+                    onTouchStart={(e) => {
+                      touchStartX.current = e.touches[0]?.clientX ?? null;
+                    }}
+                    onTouchEnd={(e) => {
+                      if (touchStartX.current === null || gallery.length < 2) return;
+                      const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+                      const deltaX = endX - touchStartX.current;
+                      touchStartX.current = null;
+                      if (deltaX > 45) {
+                        goPrevSlide();
+                      } else if (deltaX < -45) {
+                        goNextSlide();
+                      }
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setZoomIndex(lightboxIdx)}
+                      aria-label="Открыть фото на весь экран"
+                      className="relative block w-full aspect-[4/3] sm:aspect-[16/10] overflow-hidden bg-[#EFEAE1] cursor-pointer group"
+                    >
+                      <img
+                        key={`${activePhoto.url}-${safeCarouselIndex}`}
+                        src={activePhoto.url}
+                        alt={activePhoto.caption || `${entry.title} — фото ${safeCarouselIndex + 1}`}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-2.5 right-2.5 inline-flex items-center justify-center w-8 h-8 bg-[#1C1917]/55 text-white opacity-0 group-hover:opacity-100 transition-opacity"
                       >
-                        <div className="aspect-[4/3] w-full overflow-hidden bg-[#EFEAE1]">
+                        <Maximize2 className="w-4 h-4" strokeWidth={1.75} />
+                      </span>
+                    </button>
+
+                    {gallery.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={goPrevSlide}
+                          aria-label="Предыдущее фото"
+                          className="absolute left-4 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center bg-[#1C1917]/55 hover:bg-[#1C1917]/80 text-white transition-colors cursor-pointer"
+                        >
+                          <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={goNextSlide}
+                          aria-label="Следующее фото"
+                          className="absolute right-4 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center bg-[#1C1917]/55 hover:bg-[#1C1917]/80 text-white transition-colors cursor-pointer"
+                        >
+                          <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {activePhoto.caption && (
+                    <figcaption className="mt-2.5 text-xs sm:text-sm font-serif italic text-[#57534E] leading-snug">
+                      {activePhoto.caption}
+                    </figcaption>
+                  )}
+                </figure>
+
+                {/* Scrollable Thumbnail Strip */}
+                {gallery.length > 1 && (
+                  <div
+                    ref={thumbStripRef}
+                    className="relative mt-3 flex gap-2 overflow-x-auto pb-2 snap-x"
+                    aria-label="Миниатюры фотографий"
+                  >
+                    {gallery.map((img, gIdx) => {
+                      const isActive = gIdx === safeCarouselIndex;
+                      return (
+                        <button
+                          key={`${img.url}-${gIdx}`}
+                          ref={(el) => {
+                            thumbRefs.current[gIdx] = el;
+                          }}
+                          type="button"
+                          onClick={() => setCarouselIndex(gIdx)}
+                          aria-label={`Показать фото ${gIdx + 1}`}
+                          aria-current={isActive ? 'true' : undefined}
+                          className={`shrink-0 snap-center w-16 h-12 sm:w-20 sm:h-14 overflow-hidden bg-[#EFEAE1] border-2 transition-all cursor-pointer ${
+                            isActive
+                              ? 'border-[#1E3A8A] opacity-100'
+                              : 'border-transparent opacity-60 hover:opacity-100'
+                          }`}
+                        >
                           <img
                             src={img.url}
-                            alt={img.caption || entry.title}
+                            alt={img.caption || `Фото ${gIdx + 1}`}
                             loading="lazy"
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                            className="w-full h-full object-cover"
                           />
-                        </div>
-                      </button>
-                      {img.caption && (
-                        <figcaption className="mt-2 text-xs font-serif italic text-[#57534E] leading-snug">
-                          {img.caption}
-                        </figcaption>
-                      )}
-                    </figure>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })()}
 
           {/* Archival Tables (documents 032–034) */}
           {entry.tables && entry.tables.length > 0 && (
