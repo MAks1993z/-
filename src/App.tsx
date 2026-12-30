@@ -290,20 +290,20 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] text-[#1C1917] flex flex-col">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col transition-colors duration-200">
       {/* Strict 3-zone Top Bar Contract */}
-      <header className="sticky top-0 z-40 h-16 bg-[#F7F4EE]/95 backdrop-blur-sm border-b border-[#1C1917]/12">
+      <header className="sticky top-0 z-40 h-16 bg-[var(--bg-translucent)] backdrop-blur-sm border-b border-[var(--rule)]">
         <div className="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-8">
           <button
             type="button"
             onClick={navigateHome}
-            className="font-serif text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[#1C1917] hover:text-[#1E3A8A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[var(--ink)] hover:text-[var(--accent)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {homeConfig.heroTitle}
           </button>
 
           <nav
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#57534E]"
+            className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--ink-muted)]"
             aria-label="Разделы сайта"
           >
             {NAV_SECTIONS.map((key) => {
@@ -318,8 +318,8 @@ export default function App() {
                   onClick={() => navigateSection(key)}
                   className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isCurrent
-                      ? 'text-[#1E3A8A] border-b border-[#1E3A8A] pb-0.5'
-                      : 'hover:text-[#1C1917]'
+                      ? 'text-[var(--accent)] border-b border-[var(--accent)] pb-0.5'
+                      : 'hover:text-[var(--ink)]'
                   }`}
                 >
                   {meta.shortLabel}
@@ -331,7 +331,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => navigateSection('history')}
-            className="px-4 py-2 text-xs sm:text-sm font-medium bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2 text-xs sm:text-sm font-medium bg-[var(--cta-bg)] hover:bg-[var(--cta-hover-bg)] text-[var(--cta-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             История Ушачей
           </button>
@@ -340,16 +340,16 @@ export default function App() {
 
       {/* Owner-only quiet Editor Toolbar (hidden from public visitors) */}
       {isOwner && (
-        <div className="bg-[#EFEAE1] border-b border-[#1C1917]/12">
+        <div className="bg-[var(--surface-muted)] border-b border-[var(--rule)]">
           <div className="max-w-7xl mx-auto px-5 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <span className="font-medium text-[#1C1917]">
+            <span className="font-medium text-[var(--ink)]">
               Режим редактора · все правки сохраняются для всех посетителей
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setHomeEditorOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#1C1917]/15 text-[#1C1917] hover:border-[#1E3A8A] hover:text-[#1E3A8A] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-[var(--surface)] border border-[var(--rule)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Главная</span>
@@ -362,7 +362,7 @@ export default function App() {
                     defaultSection: defaultCreateSection,
                   })
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-[var(--cta-bg)] hover:bg-[var(--cta-hover-bg)] text-[var(--cta-text)] transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Новая статья</span>
@@ -371,7 +371,7 @@ export default function App() {
                 type="button"
                 onClick={handleSignOut}
                 disabled={authBusy}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Выйти</span>
@@ -385,101 +385,99 @@ export default function App() {
         {/* ======================== HOME VIEW ======================== */}
         {route.view === 'home' && (
           <>
-            {/* Editorial Full-Width Hero Banner */}
-            <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-6 sm:pt-8">
-              <div className="relative overflow-hidden bg-[#1C1917] border border-[#1C1917]/12 min-h-[300px] sm:min-h-[420px] flex items-end">
+            {/* GOLDEN OBSIDIAN HERO (Centered Edge-to-Edge Panorama) */}
+            <section>
+              <div className="relative w-full overflow-hidden bg-[#161412] min-h-[420px] sm:min-h-[540px] flex items-center justify-center border-b border-[var(--rule)]">
                 <img
                   src={homeConfig.heroImageUrl}
                   alt="Костёл Святого Лаврентия и река Ушача"
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover object-center"
+                  className="absolute inset-0 w-full h-full object-cover object-center opacity-78"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/82 via-[#1C1917]/28 to-transparent" />
-                <div className="relative z-10 w-full px-6 sm:px-10 py-8 sm:py-12 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-                  <div>
-                    <p className="text-xs font-medium tracking-wider text-white/80 mb-2">
-                      {homeConfig.eyebrow}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#181410]/78 via-[#181410]/42 to-[#181410]/48" />
+                <div className="relative z-10 max-w-3xl mx-auto px-6 py-16 text-center">
+                  <p className="text-xs font-medium tracking-[0.2em] text-[#DFC284] mb-5">
+                    {homeConfig.eyebrow}
+                  </p>
+                  <div className="w-16 h-px bg-[#DFC284]/75 mx-auto mb-6" />
+                  <h1 className="font-display text-[clamp(3.5rem,8vw,6.75rem)] font-medium leading-[0.9] tracking-tight text-[#F7F3EB]">
+                    {homeConfig.heroTitle}
+                  </h1>
+                  {homeConfig.heroDescription && (
+                    <p className="mt-6 text-sm sm:text-base text-[#EFE9DD]/90 max-w-xl mx-auto leading-relaxed">
+                      {homeConfig.heroDescription}
                     </p>
-                    <h1 className="font-serif text-[clamp(3rem,7vw,5.75rem)] font-semibold leading-[0.94] tracking-tight text-white">
-                      {homeConfig.heroTitle}
-                    </h1>
-                    {homeConfig.heroDescription && (
-                      <p className="mt-3 text-sm sm:text-base text-white/85 max-w-xl leading-relaxed">
-                        {homeConfig.heroDescription}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+                  )}
+                  <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+                    <a
+                      href="#sections"
+                      className="inline-flex items-center gap-2 px-7 py-3 text-sm font-medium bg-[#D4B474] hover:bg-[#E3C88E] text-[#1C1A17] transition-colors whitespace-nowrap shrink-0"
+                    >
+                      {homeConfig.ctaLabel}
+                    </a>
                     {isOwner && (
                       <button
                         type="button"
                         onClick={() => setHomeEditorOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-medium bg-[#1C1917]/75 hover:bg-[#1E3A8A] text-white border border-white/25 transition-colors cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-5 py-3 text-xs sm:text-sm font-medium border border-[#F7F3EB]/35 text-[#F7F3EB] hover:border-[#D4B474] hover:text-[#D4B474] transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        <span>Редактировать обложку</span>
+                        <span>Обложка</span>
                       </button>
                     )}
-                    <a
-                      href="#sections"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-[#F7F4EE] hover:bg-white text-[#1C1917] transition-colors whitespace-nowrap shrink-0"
-                    >
-                      {homeConfig.ctaLabel}
-                    </a>
                   </div>
                 </div>
               </div>
 
-              {/* Quiet 4-Column Metrics Strip */}
-              <div className="mt-8 pb-8 border-b border-[#1C1917]/12 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
+              <div className="max-w-7xl mx-auto px-5 sm:px-8 py-9 border-b border-[var(--rule)] grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 text-center">
                 <div>
-                  <p className="font-serif text-3xl sm:text-4xl font-semibold text-[#1C1917] tabular-nums">
+                  <p className="font-display text-3xl sm:text-4xl font-medium text-[var(--accent)] tabular-nums">
                     {sectionCounts.churches ?? 0}
                   </p>
-                  <p className="mt-1 text-xs sm:text-sm text-[#57534E]">
+                  <p className="mt-1 text-xs sm:text-sm text-[var(--ink-muted)]">
                     Храмов и святынь
                   </p>
                 </div>
                 <div>
-                  <p className="font-serif text-3xl sm:text-4xl font-semibold text-[#1C1917] tabular-nums">
+                  <p className="font-display text-3xl sm:text-4xl font-medium text-[var(--accent)] tabular-nums">
                     {allEntries.length}
                   </p>
-                  <p className="mt-1 text-xs sm:text-sm text-[#57534E]">
-                    Статей на сайте
+                  <p className="mt-1 text-xs sm:text-sm text-[var(--ink-muted)]">
+                    Статей в архиве
                   </p>
                 </div>
                 <div>
-                  <p className="font-serif text-3xl sm:text-4xl font-semibold text-[#1C1917] tabular-nums">
+                  <p className="font-display text-3xl sm:text-4xl font-medium text-[var(--accent)] tabular-nums">
                     1552
                   </p>
-                  <p className="mt-1 text-xs sm:text-sm text-[#57534E]">
-                    Год подтверждённого упоминания
+                  <p className="mt-1 text-xs sm:text-sm text-[var(--ink-muted)]">
+                    Год упоминания
                   </p>
                 </div>
                 <div>
-                  <p className="font-serif text-3xl sm:text-4xl font-semibold text-[#1C1917] tabular-nums">
+                  <p className="font-display text-3xl sm:text-4xl font-medium text-[var(--accent)] tabular-nums">
                     {activeSectionsCount}
                   </p>
-                  <p className="mt-1 text-xs sm:text-sm text-[#57534E]">
+                  <p className="mt-1 text-xs sm:text-sm text-[var(--ink-muted)]">
                     Заполненных разделов
                   </p>
                 </div>
               </div>
             </section>
 
-            {/* 7-Tile Navigation Grid */}
+            {/* SECTIONS CATALOG (Golden Obsidian 3-Column Numbered Grid) */}
             <section
               id="sections"
               className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-20 scroll-mt-16"
             >
-              <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[var(--rule)]">
                 <div>
                   {homeConfig.sectionsEyebrow && (
-                    <p className="text-xs font-medium tracking-wider text-[#57534E] mb-2">
+                    <p className="text-xs font-medium tracking-wider text-[var(--accent)] mb-2">
                       {homeConfig.sectionsEyebrow}
                     </p>
                   )}
-                  <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#1C1917]">
+                  <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[var(--ink)]">
                     {homeConfig.sectionsHeading}
                   </h2>
                 </div>
@@ -492,7 +490,7 @@ export default function App() {
                         defaultSection: 'churches',
                       })
                     }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors cursor-pointer self-start sm:self-auto"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--cta-bg)] hover:bg-[var(--cta-hover-bg)] text-[var(--cta-text)] transition-colors cursor-pointer self-start sm:self-auto"
                   >
                     <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Добавить статью</span>
@@ -501,7 +499,7 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-10">
-                {HOME_TILES.map((tile) => {
+                {HOME_TILES.map((tile, idx) => {
                   const mappedSection = TILE_SECTION_MAP[tile.id];
                   const hasCustomContent =
                     Boolean(mappedSection && (sectionCounts[mappedSection] ?? 0) > 0);
@@ -511,22 +509,25 @@ export default function App() {
                       key={tile.id}
                       type="button"
                       onClick={() => handleTileClick(tile)}
-                      className="group text-left flex flex-col cursor-pointer"
+                      className="group text-left flex flex-col cursor-pointer transition-colors"
                     >
-                      <div className="aspect-[4/3] w-full overflow-hidden bg-[#EFEAE1] border border-[#1C1917]/10">
+                      <div className="w-full aspect-[4/3] overflow-hidden bg-[var(--surface-muted)] border border-[var(--rule)] group-hover:border-[var(--rule-strong)] transition-colors">
                         <img
                           src={tile.imageUrl}
                           alt={tile.title}
                           referrerPolicy="no-referrer"
                           className={`w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] ${
-                            isPending ? 'opacity-80' : ''
+                            isPending ? 'opacity-70' : ''
                           }`}
                         />
                       </div>
-                      <p className="mt-3 text-xs text-[#57534E] tabular-nums">
+                      <p className="mt-3 text-xs text-[var(--ink-muted)] tabular-nums">
+                        <span className="font-mono text-[var(--accent)] mr-2">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
                         {getTileSubtitle(tile)}
                       </p>
-                      <h3 className="mt-1 font-serif text-2xl font-semibold text-[#1C1917] group-hover:text-[#1E3A8A] transition-colors leading-snug">
+                      <h3 className="mt-1 font-display text-2xl font-semibold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors leading-snug">
                         {tile.title}
                       </h3>
                     </button>
@@ -538,17 +539,17 @@ export default function App() {
             {/* Full Historical Essay */}
             <section
               id="history"
-              className="border-t border-[#1C1917]/12 bg-[#EFEAE1]/55 py-16 sm:py-24 scroll-mt-16"
+              className="border-t border-[var(--rule)] bg-[var(--surface-band)] py-16 sm:py-24 scroll-mt-16"
             >
               <div className="max-w-7xl mx-auto px-5 sm:px-8">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-[#1C1917]/12">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-[var(--rule)]">
                   <div>
                     {homeConfig.historySectionEyebrow && (
-                      <p className="text-xs font-medium tracking-wider text-[#57534E] mb-2">
+                      <p className="text-xs font-medium tracking-wider text-[var(--accent)] mb-2">
                         {homeConfig.historySectionEyebrow}
                       </p>
                     )}
-                    <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#1C1917]">
+                    <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[var(--ink)]">
                       {historyEntry.title}
                     </h2>
                   </div>
@@ -558,7 +559,7 @@ export default function App() {
                       onClick={() =>
                         setEntryEditorState({ mode: 'edit', entry: historyEntry })
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors cursor-pointer whitespace-nowrap self-start md:self-auto"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--cta-bg)] hover:bg-[var(--cta-hover-bg)] text-[var(--cta-text)] transition-colors cursor-pointer whitespace-nowrap self-start md:self-auto"
                     >
                       <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
                       <span>Редактировать очерк</span>
@@ -569,8 +570,8 @@ export default function App() {
                 <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
                   <div className="lg:col-span-7 space-y-5">
                     {historyEntry.provenanceNote && (
-                      <div className="bg-[#F7F4EE] border border-[#1C1917]/12 px-4 py-3 text-xs sm:text-sm text-[#1C1917]/90 leading-relaxed">
-                        <span className="font-medium text-[#1C1917]">
+                      <div className="bg-[var(--surface)] border border-[var(--rule)] px-4 py-3 text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+                        <span className="font-medium text-[var(--ink)]">
                           Разночтение в источниках:{' '}
                         </span>
                         {historyEntry.provenanceNote}
@@ -583,8 +584,8 @@ export default function App() {
                           key={idx}
                           className={
                             idx === 0
-                              ? 'drop-cap text-base sm:text-lg text-[#1C1917] leading-relaxed'
-                              : 'text-sm sm:text-base text-[#1C1917]/90 leading-relaxed'
+                              ? 'drop-cap text-base sm:text-lg text-[var(--ink)] leading-relaxed'
+                              : 'text-sm sm:text-base text-[var(--ink-soft)] leading-relaxed'
                           }
                         >
                           {paragraph}
@@ -597,12 +598,12 @@ export default function App() {
                         {historyEntry.highlights.map((group) => (
                           <div
                             key={group.heading}
-                            className="bg-white border border-[#1C1917]/12 p-5"
+                            className="bg-[var(--surface)] border border-[var(--rule)] p-5"
                           >
-                            <p className="text-xs font-medium tracking-wider text-[#57534E] mb-3">
+                            <p className="text-xs font-medium tracking-wider text-[var(--ink-muted)] mb-3">
                               {group.heading}
                             </p>
-                            <ul className="space-y-2 text-sm text-[#1C1917]/90 leading-snug list-disc pl-4">
+                            <ul className="space-y-2 text-sm text-[var(--ink-soft)] leading-snug list-disc pl-4">
                               {group.items.map((item, idx) => (
                                 <li key={idx}>{item}</li>
                               ))}
@@ -615,16 +616,16 @@ export default function App() {
 
                   {/* Chronology Margin Rail */}
                   <aside className="lg:col-span-5 lg:sticky lg:top-24">
-                    <p className="text-xs font-medium tracking-wider text-[#57534E] mb-2">
+                    <p className="text-xs font-medium tracking-wider text-[var(--ink-muted)] mb-2">
                       Основные даты
                     </p>
-                    <ol className="border-t border-[#1C1917]/12 divide-y divide-[#1C1917]/10 text-sm">
+                    <ol className="border-t border-[var(--rule)] divide-y divide-[var(--rule)] text-sm">
                       {historyEntry.timeline?.map((step) => (
                         <li key={step.year} className="py-3 flex gap-4">
-                          <span className="font-mono text-xs text-[#1E3A8A] tabular-nums shrink-0 pt-0.5 w-20">
+                          <span className="font-mono text-xs text-[var(--accent)] tabular-nums shrink-0 pt-0.5 w-20">
                             {step.year}
                           </span>
-                          <span className="text-[#1C1917] leading-snug">
+                          <span className="text-[var(--ink)] leading-snug">
                             {step.text}
                           </span>
                         </li>
@@ -643,21 +644,21 @@ export default function App() {
             <button
               type="button"
               onClick={navigateHome}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-[#57534E] hover:text-[#1C1917] transition-colors cursor-pointer mb-6"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors cursor-pointer mb-6"
             >
               <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
               <span>На главную</span>
             </button>
 
-            <div className="pb-8 border-b border-[#1C1917]/12 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="pb-8 border-b border-[var(--rule)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-medium tracking-wider text-[#57534E] mb-2">
+                <p className="text-xs font-medium tracking-wider text-[var(--accent)] mb-2">
                   Раздел · {activeSectionEntries.length} материалов
                 </p>
-                <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-[#1C1917]">
+                <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight text-[var(--ink)]">
                   {activeSectionMeta.label}
                 </h1>
-                <p className="mt-3 text-sm sm:text-base text-[#57534E] max-w-2xl leading-relaxed">
+                <p className="mt-3 text-sm sm:text-base text-[var(--ink-muted)] max-w-2xl leading-relaxed">
                   {activeSectionMeta.description}
                 </p>
               </div>
@@ -670,7 +671,7 @@ export default function App() {
                       defaultSection: activeSectionMeta.key,
                     })
                   }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--cta-bg)] hover:bg-[var(--cta-hover-bg)] text-[var(--cta-text)] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                   <span>Добавить в раздел</span>
@@ -679,11 +680,11 @@ export default function App() {
             </div>
 
             {activeSectionEntries.length === 0 ? (
-              <div className="mt-10 bg-white border border-[#1C1917]/12 p-10 text-center max-w-lg">
-                <p className="font-serif text-2xl font-semibold text-[#1C1917]">
+              <div className="mt-10 bg-[var(--surface)] border border-[var(--rule)] p-10 text-center max-w-lg">
+                <p className="font-display text-2xl font-semibold text-[var(--ink)]">
                   Раздел пока пуст
                 </p>
-                <p className="mt-2 text-sm text-[#57534E]">
+                <p className="mt-2 text-sm text-[var(--ink-muted)]">
                   {isOwner
                     ? 'Нажмите кнопку ниже, чтобы добавить первую статью или фотографию.'
                     : 'Материалы для этого раздела ещё готовятся к публикации.'}
@@ -697,7 +698,7 @@ export default function App() {
                         defaultSection: activeSectionMeta.key,
                       })
                     }
-                    className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors cursor-pointer"
+                    className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--cta-bg)] hover:bg-[var(--cta-hover-bg)] text-[var(--cta-text)] transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Добавить первую статью</span>
@@ -714,7 +715,7 @@ export default function App() {
                       className="block w-full text-left cursor-pointer"
                     >
                       {entry.heroImageUrl ? (
-                        <div className="aspect-[4/3] w-full overflow-hidden bg-[#EFEAE1] border border-[#1C1917]/10">
+                        <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--surface-muted)] border border-[var(--rule)]">
                           <img
                             src={entry.heroImageUrl}
                             alt={entry.title}
@@ -723,39 +724,39 @@ export default function App() {
                           />
                         </div>
                       ) : (
-                        <div className="aspect-[4/3] w-full bg-[#EFEAE1] border border-[#1C1917]/12 p-6 flex flex-col justify-between">
-                          <span className="font-mono text-xs text-[#57534E] tabular-nums">
+                        <div className="aspect-[4/3] w-full bg-[var(--surface-muted)] border border-[var(--rule)] p-6 flex flex-col justify-between">
+                          <span className="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
                             Архивный документ
                           </span>
-                          <span className="font-serif text-2xl font-semibold text-[#1C1917] leading-snug">
+                          <span className="font-display text-2xl font-semibold text-[var(--ink)] leading-snug">
                             {entry.shortTitle}
                           </span>
                         </div>
                       )}
                     </button>
 
-                    <div className="mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#57534E]">
+                    <div className="mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-muted)]">
                       <span className="tabular-nums">{entry.period}</span>
                     </div>
 
-                    <h2 className="mt-1.5 font-serif text-xl sm:text-2xl font-semibold text-[#1C1917] leading-snug">
+                    <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-semibold text-[var(--ink)] leading-snug">
                       <button
                         type="button"
                         onClick={() => navigateEntry(entry.id)}
-                        className="text-left hover:text-[#1E3A8A] transition-colors cursor-pointer"
+                        className="text-left hover:text-[var(--accent)] transition-colors cursor-pointer"
                       >
                         {entry.title}
                       </button>
                     </h2>
 
                     {entry.subtitle && (
-                      <p className="mt-1.5 text-sm text-[#57534E] leading-relaxed line-clamp-2 flex-1">
+                      <p className="mt-1.5 text-sm text-[var(--ink-muted)] leading-relaxed line-clamp-2 flex-1">
                         {entry.subtitle}
                       </p>
                     )}
 
-                    <div className="mt-4 pt-3 border-t border-[#1C1917]/10 flex items-center justify-between gap-4 text-xs font-medium">
-                      <span className="text-[#57534E] truncate">
+                    <div className="mt-4 pt-3 border-t border-[var(--rule)] flex items-center justify-between gap-4 text-xs font-medium">
+                      <span className="text-[var(--ink-muted)] truncate">
                         {entry.location ?? 'Ушачский район'}
                       </span>
                       <div className="flex items-center gap-3 shrink-0">
@@ -765,7 +766,7 @@ export default function App() {
                             onClick={() =>
                               setEntryEditorState({ mode: 'edit', entry })
                             }
-                            className="text-[#57534E] hover:text-[#1E3A8A] cursor-pointer"
+                            className="text-[var(--ink-muted)] hover:text-[var(--accent)] cursor-pointer"
                           >
                             Править
                           </button>
@@ -773,7 +774,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => navigateEntry(entry.id)}
-                          className="text-[#1E3A8A] hover:underline whitespace-nowrap cursor-pointer"
+                          className="text-[var(--accent)] hover:underline whitespace-nowrap cursor-pointer"
                         >
                           Читать
                         </button>
@@ -812,9 +813,9 @@ export default function App() {
       </main>
 
       {/* Quiet Institutional Footer with Discreet Owner Sign-In */}
-      <footer className="border-t border-[#1C1917]/12 bg-[#F7F4EE]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#57534E]">
-          <p className="font-serif text-base font-medium text-[#1C1917]">
+      <footer className="border-t border-[var(--rule)] bg-[var(--bg)]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--ink-muted)]">
+          <p className="font-display text-base font-medium text-[var(--ink)]">
             {homeConfig.footerLabel}
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -825,7 +826,7 @@ export default function App() {
                   key={key}
                   type="button"
                   onClick={() => navigateSection(key as EncyclopediaSectionKey)}
-                  className="hover:text-[#1C1917] transition-colors cursor-pointer"
+                  className="hover:text-[var(--ink)] transition-colors cursor-pointer"
                 >
                   {meta.shortLabel}
                 </button>
@@ -835,7 +836,7 @@ export default function App() {
               href={ORIGINAL_SITE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#1C1917] transition-colors"
+              className="hover:text-[var(--ink)] transition-colors"
             >
               Google Sites
             </a>
@@ -844,7 +845,7 @@ export default function App() {
                 type="button"
                 onClick={handleSignIn}
                 disabled={authBusy}
-                className="inline-flex items-center gap-1 hover:text-[#1E3A8A] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 hover:text-[var(--accent)] transition-colors cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Редактор</span>
@@ -855,7 +856,7 @@ export default function App() {
                 type="button"
                 onClick={handleSignOut}
                 disabled={authBusy}
-                className="inline-flex items-center gap-1 hover:text-[#1C1917] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 hover:text-[var(--ink)] transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Выйти</span>
@@ -868,21 +869,21 @@ export default function App() {
       {/* Pending tile info modal */}
       {pendingModal && (
         <div
-          className="fixed inset-0 z-50 bg-[#1C1917]/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#11110F]/65 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => setPendingModal(null)}
         >
           <div
-            className="bg-[#F7F4EE] border border-[#1C1917]/15 max-w-md w-full p-6 shadow-lg"
+            className="bg-[var(--surface)] border border-[var(--rule-strong)] max-w-md w-full p-6 shadow-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-medium text-[#57534E] mb-1">
+                <p className="text-xs font-medium text-[var(--ink-muted)] mb-1">
                   Раздел архива
                 </p>
-                <h3 className="font-serif text-2xl font-semibold text-[#1C1917]">
+                <h3 className="font-display text-2xl font-semibold text-[var(--ink)]">
                   {pendingModal.title}
                 </h3>
               </div>
@@ -890,19 +891,19 @@ export default function App() {
                 type="button"
                 onClick={() => setPendingModal(null)}
                 aria-label="Закрыть"
-                className="p-1 text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+                className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
               >
                 <X className="w-5 h-5" strokeWidth={1.75} />
               </button>
             </div>
-            <p className="mt-4 text-sm text-[#1C1917]/85 leading-relaxed">
+            <p className="mt-4 text-sm text-[var(--ink-soft)] leading-relaxed">
               {pendingModal.pendingNote}
             </p>
             <div className="mt-6 flex justify-end">
               <button
                 type="button"
                 onClick={() => setPendingModal(null)}
-                className="px-4 py-2 text-xs font-medium bg-[#1C1917] hover:bg-[#1E3A8A] text-[#F7F4EE] transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-medium bg-[var(--cta-bg)] hover:bg-[var(--cta-hover-bg)] text-[var(--cta-text)] transition-colors cursor-pointer"
               >
                 Понятно
               </button>
@@ -976,7 +977,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 bg-[#1C1917] text-[#F7F4EE] px-4 py-2.5 text-xs font-medium shadow-lg"
+          className="fixed bottom-5 right-5 z-50 bg-[var(--cta-bg)] text-[var(--cta-text)] px-4 py-2.5 text-xs font-medium shadow-lg"
         >
           {toast}
         </div>

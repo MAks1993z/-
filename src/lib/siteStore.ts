@@ -25,6 +25,23 @@ export interface PublicSiteOverlay {
   entryOverrides: Record<string, EditableSiteEntry>;
 }
 
+function stripLegacyPdfPhrase(text: string): string {
+  let cleaned = text.trim();
+  const leadMatch = cleaned.match(
+    /^(?:главное фото|фото|снимок|иллюстрация|изображение)\s+со\s+страницы\s+pdf\s*[\d–-]+[:\s—–-]+(.+)$/i
+  );
+  if (leadMatch && leadMatch[1]) {
+    const rest = leadMatch[1].trim();
+    cleaned = rest.charAt(0).toUpperCase() + rest.slice(1);
+  }
+  cleaned = cleaned
+    .replace(/\s*\((?:pdf|PDF)\s*[\d–-]*\)/g, '')
+    .replace(/\s*(?:со\s+страницы|из\s+файла|из)\s+pdf\s*[\d–-]+/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return cleaned;
+}
+
 export async function loadPublicSiteOverlay(): Promise<PublicSiteOverlay> {
   let homeConfig: HomeConfigData | null = null;
   const entryOverrides: Record<string, EditableSiteEntry> = {};
@@ -33,14 +50,21 @@ export async function loadPublicSiteOverlay(): Promise<PublicSiteOverlay> {
     const homeSnap = await getDoc(doc(db, 'siteConfig', 'home'));
     if (homeSnap.exists()) {
       const data = homeSnap.data();
+      const rawDescription =
+        typeof data.heroDescription === 'string'
+          ? data.heroDescription
+          : DEFAULT_HOME_CONFIG.heroDescription;
+      const rawFooter =
+        typeof data.footerLabel === 'string'
+          ? data.footerLabel
+          : DEFAULT_HOME_CONFIG.footerLabel;
       homeConfig = {
         eyebrow: typeof data.eyebrow === 'string' ? data.eyebrow : DEFAULT_HOME_CONFIG.eyebrow,
         heroTitle:
           typeof data.heroTitle === 'string' ? data.heroTitle : DEFAULT_HOME_CONFIG.heroTitle,
-        heroDescription:
-          typeof data.heroDescription === 'string'
-            ? data.heroDescription
-            : DEFAULT_HOME_CONFIG.heroDescription,
+        heroDescription: /pdf|резервн/i.test(rawDescription)
+          ? DEFAULT_HOME_CONFIG.heroDescription
+          : rawDescription,
         heroImageUrl:
           typeof data.heroImageUrl === 'string'
             ? data.heroImageUrl
@@ -58,10 +82,9 @@ export async function loadPublicSiteOverlay(): Promise<PublicSiteOverlay> {
           typeof data.historySectionEyebrow === 'string'
             ? data.historySectionEyebrow
             : DEFAULT_HOME_CONFIG.historySectionEyebrow,
-        footerLabel:
-          typeof data.footerLabel === 'string'
-            ? data.footerLabel
-            : DEFAULT_HOME_CONFIG.footerLabel,
+        footerLabel: /pdf|резервн/i.test(rawFooter)
+          ? DEFAULT_HOME_CONFIG.footerLabel
+          : rawFooter,
         isOverridden: true,
       };
     }
@@ -78,6 +101,19 @@ export async function loadPublicSiteOverlay(): Promise<PublicSiteOverlay> {
     const snap = await getDocs(q);
     snap.forEach((docSnap) => {
       const data = docSnap.data();
+      const cleanedCaption =
+        typeof data.heroCaption === 'string' && data.heroCaption
+          ? stripLegacyPdfPhrase(data.heroCaption)
+          : undefined;
+      const cleanedGallery = Array.isArray(data.galleryImages)
+        ? data.galleryImages.map((item) => ({
+            url: typeof item?.url === 'string' ? item.url : '',
+            caption:
+              typeof item?.caption === 'string'
+                ? stripLegacyPdfPhrase(item.caption)
+                : '',
+          }))
+        : [];
       entryOverrides[docSnap.id] = {
         id: docSnap.id,
         section: data.section as ExtendedSectionKey,
@@ -99,22 +135,23 @@ export async function loadPublicSiteOverlay(): Promise<PublicSiteOverlay> {
         statusNote:
           typeof data.statusNote === 'string' && data.statusNote ? data.statusNote : undefined,
         provenanceNote:
-          typeof data.provenanceNote === 'string' && data.provenanceNote
+          typeof data.provenanceNote === 'string' &&
+          data.provenanceNote &&
+          !/pdf|резервн/i.test(data.provenanceNote)
             ? data.provenanceNote
             : undefined,
         heroImageUrl:
           typeof data.heroImageUrl === 'string' && data.heroImageUrl
             ? data.heroImageUrl
             : undefined,
-        heroCaption:
-          typeof data.heroCaption === 'string' && data.heroCaption ? data.heroCaption : undefined,
+        heroCaption: cleanedCaption || undefined,
         backupPdfUrl: typeof data.backupPdfUrl === 'string' ? data.backupPdfUrl : '',
         driveFolderUrl:
           typeof data.driveFolderUrl === 'string' && data.driveFolderUrl
             ? data.driveFolderUrl
             : undefined,
         paragraphs: Array.isArray(data.paragraphs) ? data.paragraphs : [],
-        galleryImages: Array.isArray(data.galleryImages) ? data.galleryImages : [],
+        galleryImages: cleanedGallery,
         highlights: Array.isArray(data.highlights) ? data.highlights : [],
         serviceSchedule: Array.isArray(data.serviceSchedule) ? data.serviceSchedule : [],
         timeline: Array.isArray(data.timeline) ? data.timeline : [],
