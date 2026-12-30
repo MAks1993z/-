@@ -1,0 +1,6 @@
+{
+  "name": "Ушачи · Архив",
+  "description": "Интерактивный архив исторических фотографий г.п. Ушачи с фотореалистичными реконструкциями, сравнением «было — стало» и каталогом снимков.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

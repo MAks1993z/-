@@ -1,0 +1,307 @@
+{
+  "entities": {
+    "HomeConfig": {
+      "title": "HomeConfig",
+      "description": "Public homepage copy and hero imagery editable by the verified site owner.",
+      "type": "object",
+      "properties": {
+        "eyebrow": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Short subtitle above the main site title."
+        },
+        "heroTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Main hero headline on the homepage."
+        },
+        "heroDescription": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Introductory paragraph on the homepage hero banner."
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Relative asset path or HTTPS URL for the homepage hero image."
+        },
+        "ctaLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Label of the primary hero call-to-action button."
+        },
+        "sectionsEyebrow": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Eyebrow label above the archive sections grid."
+        },
+        "sectionsHeading": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Heading above the archive sections grid."
+        },
+        "historySectionEyebrow": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Eyebrow label above the historical essay section."
+        },
+        "footerLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Footer brand/summary line."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the verified owner who last saved the config."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the override document was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the override document was last updated."
+        }
+      },
+      "required": [
+        "eyebrow",
+        "heroTitle",
+        "heroDescription",
+        "heroImageUrl",
+        "ctaLabel",
+        "sectionsEyebrow",
+        "sectionsHeading",
+        "historySectionEyebrow",
+        "footerLabel",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteEntry": {
+      "title": "SiteEntry",
+      "description": "Public historical encyclopedia article override or owner-created custom article.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Stable document slug matching the document ID."
+        },
+        "isCustom": {
+          "type": "boolean",
+          "description": "True for owner-created entries; false when overriding a built-in PDF entry."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true for published public archive entries."
+        },
+        "section": {
+          "type": "string",
+          "enum": [
+            "history",
+            "churches",
+            "architecture",
+            "crosses",
+            "documents",
+            "ghetto",
+            "old-photos",
+            "streets"
+          ],
+          "description": "Section key where the entry belongs."
+        },
+        "pageCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Short archive page identifier (e.g., 003 or NEW)."
+        },
+        "shortTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Compact title used in cards and next/previous navigation."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Full article headline."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional subheading under the title."
+        },
+        "period": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Dating or historical period label."
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Place or address."
+        },
+        "coordinates": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional geographic coordinates text."
+        },
+        "coordinatesUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional external map link."
+        },
+        "feastDay": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional feast day label for churches."
+        },
+        "clergy": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional clergy name."
+        },
+        "style": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional architectural style."
+        },
+        "statusNote": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional preservation/current status note."
+        },
+        "provenanceNote": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional source clarification note."
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Relative asset path or HTTPS URL for the lead photo."
+        },
+        "heroCaption": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Caption under the lead photo."
+        },
+        "backupPdfUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Relative path or HTTPS URL to the source PDF."
+        },
+        "paragraphs": {
+          "type": "array",
+          "description": "Ordered article body paragraphs (max 80)."
+        },
+        "galleryImages": {
+          "type": "array",
+          "description": "Optional secondary image objects (max 30)."
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Optional grouped bullet highlight blocks (max 12)."
+        },
+        "serviceSchedule": {
+          "type": "array",
+          "description": "Optional worship schedule rows (max 20)."
+        },
+        "timeline": {
+          "type": "array",
+          "description": "Optional chronology items (max 40)."
+        },
+        "sources": {
+          "type": "array",
+          "description": "Optional source link items (max 40)."
+        },
+        "tables": {
+          "type": "array",
+          "description": "Optional archival table blocks (max 10)."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the verified owner who created/owns this document."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "isCustom",
+        "isPublic",
+        "section",
+        "pageCode",
+        "shortTitle",
+        "title",
+        "period",
+        "paragraphs",
+        "galleryImages",
+        "highlights",
+        "serviceSchedule",
+        "timeline",
+        "sources",
+        "tables",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Read-only admin registry managed out-of-band in Firebase Console.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the UID holds admin rights."
+        }
+      },
+      "required": ["enabled"]
+    }
+  },
+  "firestore": {
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/HomeConfig" },
+      "description": "Public homepage configuration document (`home`). Readable by all visitors, writable only by verified site owner."
+    },
+    "/siteEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/SiteEntry" },
+      "description": "Public historical encyclopedia article overrides and owner-created articles. Readable by all visitors, writable only by verified site owner."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin UID allowlist. Locked against all client writes."
+    }
+  }
+}

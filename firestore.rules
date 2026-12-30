@@ -1,0 +1,329 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Primitives ----------
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedOwner() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'kashkomaksim@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedOwner()
+        || (isVerifiedUser()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidAssetUrl(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && (
+          val.size() == 0
+          || val.matches('^/[a-zA-Z0-9_\\-./%]+$')
+          || val.matches('^https://[^\\s]+$')
+        );
+    }
+
+    function isValidOptionalUrl(data, key, maxLen) {
+      return !(key in data) || isValidAssetUrl(data[key], maxLen);
+    }
+
+    function isValidSection(section) {
+      return section in [
+        'history',
+        'churches',
+        'architecture',
+        'crosses',
+        'documents',
+        'ghetto',
+        'old-photos',
+        'streets'
+      ];
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 8000));
+    }
+
+    function isValidMapList(listVal, maxItems) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidHomeConfig(data) {
+      return data.keys().hasAll([
+          'eyebrow',
+          'heroTitle',
+          'heroDescription',
+          'heroImageUrl',
+          'ctaLabel',
+          'sectionsEyebrow',
+          'sectionsHeading',
+          'historySectionEyebrow',
+          'footerLabel',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'eyebrow',
+          'heroTitle',
+          'heroDescription',
+          'heroImageUrl',
+          'ctaLabel',
+          'sectionsEyebrow',
+          'sectionsHeading',
+          'historySectionEyebrow',
+          'footerLabel',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidString(data.eyebrow, 1, 200)
+        && isValidString(data.heroTitle, 1, 120)
+        && isValidString(data.heroDescription, 0, 600)
+        && isValidAssetUrl(data.heroImageUrl, 1000)
+        && data.heroImageUrl.size() >= 1
+        && isValidString(data.ctaLabel, 1, 80)
+        && isValidString(data.sectionsEyebrow, 0, 120)
+        && isValidString(data.sectionsHeading, 1, 120)
+        && isValidString(data.historySectionEyebrow, 0, 120)
+        && isValidString(data.footerLabel, 1, 160)
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteEntry(data, entryId) {
+      return data.keys().hasAll([
+          'id',
+          'isCustom',
+          'isPublic',
+          'section',
+          'pageCode',
+          'shortTitle',
+          'title',
+          'period',
+          'paragraphs',
+          'galleryImages',
+          'highlights',
+          'serviceSchedule',
+          'timeline',
+          'sources',
+          'tables',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'isCustom',
+          'isPublic',
+          'section',
+          'pageCode',
+          'shortTitle',
+          'title',
+          'subtitle',
+          'period',
+          'location',
+          'coordinates',
+          'coordinatesUrl',
+          'feastDay',
+          'clergy',
+          'style',
+          'statusNote',
+          'provenanceNote',
+          'heroImageUrl',
+          'heroCaption',
+          'backupPdfUrl',
+          'paragraphs',
+          'galleryImages',
+          'highlights',
+          'serviceSchedule',
+          'timeline',
+          'sources',
+          'tables',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == entryId
+        && data.isCustom is bool
+        && data.isPublic == true
+        && isValidSection(data.section)
+        && isValidString(data.pageCode, 1, 40)
+        && isValidString(data.shortTitle, 1, 160)
+        && isValidString(data.title, 1, 300)
+        && isOptionalString(data, 'subtitle', 500)
+        && isValidString(data.period, 1, 160)
+        && isOptionalString(data, 'location', 300)
+        && isOptionalString(data, 'coordinates', 120)
+        && isValidOptionalUrl(data, 'coordinatesUrl', 1000)
+        && isOptionalString(data, 'feastDay', 200)
+        && isOptionalString(data, 'clergy', 400)
+        && isOptionalString(data, 'style', 240)
+        && isOptionalString(data, 'statusNote', 500)
+        && isOptionalString(data, 'provenanceNote', 1000)
+        && isValidOptionalUrl(data, 'heroImageUrl', 1000)
+        && isOptionalString(data, 'heroCaption', 500)
+        && isValidOptionalUrl(data, 'backupPdfUrl', 1000)
+        && isValidStringList(data.paragraphs, 80)
+        && isValidMapList(data.galleryImages, 30)
+        && isValidMapList(data.highlights, 12)
+        && isValidMapList(data.serviceSchedule, 20)
+        && isValidMapList(data.timeline, 40)
+        && isValidMapList(data.sources, 40)
+        && isValidMapList(data.tables, 10)
+        && isValidId(data.authorUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- Public Homepage Config ----------
+    match /siteConfig/{configId} {
+      // Intentionally public encyclopedia homepage copy (no PII)
+      allow get: if isValidId(configId) && configId == 'home';
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'home'
+        && isValidHomeConfig(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'home'
+        && isValidHomeConfig(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'eyebrow',
+          'heroTitle',
+          'heroDescription',
+          'heroImageUrl',
+          'ctaLabel',
+          'sectionsEyebrow',
+          'sectionsHeading',
+          'historySectionEyebrow',
+          'footerLabel',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'home'
+        && isAdmin();
+    }
+
+    // ---------- Public Historical Entries ----------
+    match /siteEntries/{entryId} {
+      // Intentionally public encyclopedia content (no PII)
+      allow get: if isValidId(entryId);
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isSignedIn()
+        && isValidId(entryId)
+        && isValidSiteEntry(incoming(), entryId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(entryId)
+        && isValidSiteEntry(incoming(), entryId)
+        && incoming().id == existing().id
+        && incoming().isCustom == existing().isCustom
+        && incoming().isPublic == existing().isPublic
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'section',
+          'pageCode',
+          'shortTitle',
+          'title',
+          'subtitle',
+          'period',
+          'location',
+          'coordinates',
+          'coordinatesUrl',
+          'feastDay',
+          'clergy',
+          'style',
+          'statusNote',
+          'provenanceNote',
+          'heroImageUrl',
+          'heroCaption',
+          'backupPdfUrl',
+          'paragraphs',
+          'galleryImages',
+          'highlights',
+          'serviceSchedule',
+          'timeline',
+          'sources',
+          'tables',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isSignedIn()
+        && isValidId(entryId)
+        && isAdmin();
+    }
+
+    // ---------- Admin Registry (Console Only) ----------
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}
