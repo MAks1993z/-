@@ -176,6 +176,9 @@ service cloud.firestore {
           'provenanceNote',
           'heroImageUrl',
           'heroCaption',
+          'heroCompareImageUrl',
+          'heroBeforeLabel',
+          'heroAfterLabel',
           'backupPdfUrl',
           'driveFolderUrl',
           'paragraphs',
@@ -209,6 +212,9 @@ service cloud.firestore {
         && isOptionalString(data, 'provenanceNote', 1000)
         && isValidOptionalUrl(data, 'heroImageUrl', 1000)
         && isOptionalString(data, 'heroCaption', 500)
+        && isValidOptionalUrl(data, 'heroCompareImageUrl', 1000)
+        && isOptionalString(data, 'heroBeforeLabel', 60)
+        && isOptionalString(data, 'heroAfterLabel', 60)
         && isValidOptionalUrl(data, 'backupPdfUrl', 1000)
         && isValidOptionalUrl(data, 'driveFolderUrl', 1000)
         && isValidStringList(data.paragraphs, 80)
@@ -304,6 +310,9 @@ service cloud.firestore {
           'provenanceNote',
           'heroImageUrl',
           'heroCaption',
+          'heroCompareImageUrl',
+          'heroBeforeLabel',
+          'heroAfterLabel',
           'backupPdfUrl',
           'driveFolderUrl',
           'paragraphs',

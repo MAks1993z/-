@@ -205,6 +205,21 @@
           "maxLength": 500,
           "description": "Caption under the lead photo."
         },
+        "heroCompareImageUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional relative path or HTTPS URL for the older/comparison lead photo."
+        },
+        "heroBeforeLabel": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional label for the left (older/before) side of the lead comparison slider."
+        },
+        "heroAfterLabel": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional label for the right (current/after) side of the lead comparison slider."
+        },
         "backupPdfUrl": {
           "type": "string",
           "maxLength": 1000,

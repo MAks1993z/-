@@ -16,6 +16,9 @@ export type ExtendedSectionKey =
 
 export interface EditableSiteEntry extends Omit<EncyclopediaEntry, 'section'> {
   section: ExtendedSectionKey;
+  heroCompareImageUrl?: string;
+  heroBeforeLabel?: string;
+  heroAfterLabel?: string;
   driveFolderUrl?: string;
   isCustom?: boolean;
   isOverridden?: boolean;
@@ -104,6 +107,7 @@ export const FIELD_LIMITS = {
   statusNote: 500,
   provenanceNote: 1000,
   heroCaption: 500,
+  heroCompareLabel: 60,
   paragraph: 8000,
   maxParagraphs: 80,
   maxGallery: 100,
@@ -228,6 +232,9 @@ export interface EntryDraftInput {
   provenanceNote: string;
   heroImageUrl: string;
   heroCaption: string;
+  heroCompareImageUrl: string;
+  heroBeforeLabel: string;
+  heroAfterLabel: string;
   backupPdfUrl: string;
   driveFolderUrl: string;
   paragraphs: string[];
@@ -263,6 +270,15 @@ export function validateEntryDraft(draft: EntryDraftInput): string | null {
   }
   if (draft.heroImageUrl.trim() && !isValidAssetUrl(draft.heroImageUrl)) {
     return 'Ссылка на главное фото должна начинаться с / или https://.';
+  }
+  if (draft.heroCompareImageUrl.trim() && !isValidAssetUrl(draft.heroCompareImageUrl)) {
+    return 'Ссылка на фото для сравнения должна начинаться с / или https://.';
+  }
+  if (draft.heroBeforeLabel.length > FIELD_LIMITS.heroCompareLabel) {
+    return `Подпись «Было» слишком длинная (макс. ${FIELD_LIMITS.heroCompareLabel} символов).`;
+  }
+  if (draft.heroAfterLabel.length > FIELD_LIMITS.heroCompareLabel) {
+    return `Подпись «Стало» слишком длинная (макс. ${FIELD_LIMITS.heroCompareLabel} символов).`;
   }
   if (draft.coordinatesUrl.trim() && !isValidAssetUrl(draft.coordinatesUrl)) {
     return 'Ссылка на карту должна начинаться с / или https://.';

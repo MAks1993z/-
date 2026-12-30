@@ -63,29 +63,29 @@ export function BeforeAfterSlider({
   return (
     <div
       ref={containerRef}
-      className={`relative select-none overflow-hidden bg-[#EAE4DA] touch-none group cursor-ew-resize ${aspectClass} ${className}`}
+      className={`relative select-none overflow-hidden bg-[var(--surface-muted)] touch-none group cursor-ew-resize ${aspectClass} ${className}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      {/* Restored layer (full right base) */}
+      {/* Right / current layer */}
       <ArchivalImage
         src={restoredUrl}
-        alt={`${alt} — цветная реконструкция`}
+        alt={`${alt} — ${restoredLabel}`}
         className="absolute inset-0 w-full h-full pointer-events-none"
         objectFit="cover"
         loading={loading}
       />
 
-      {/* Original archival layer clipped from the right */}
+      {/* Left / older layer clipped from the right */}
       <div
         className="absolute inset-0 overflow-hidden pointer-events-none"
         style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
       >
         <ArchivalImage
           src={originalUrl}
-          alt={`${alt} — архивный оригинал`}
+          alt={`${alt} — ${originalLabel}`}
           className="absolute inset-0 w-full h-full pointer-events-none"
           objectFit={originalObjectFit}
           loading={loading}
@@ -94,15 +94,21 @@ export function BeforeAfterSlider({
 
       {/* Measured contrast bottom scrim for labels */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 via-black/30 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
         aria-hidden="true"
       />
 
       {/* Quiet bottom corner captions */}
-      <div className="pointer-events-none absolute bottom-3 left-3.5 text-[11px] font-medium tracking-wide text-white/95 drop-shadow-sm whitespace-nowrap">
+      <div
+        className="pointer-events-none absolute bottom-3 left-3.5 text-[11px] font-medium tracking-wide text-white/95 drop-shadow-sm whitespace-nowrap transition-opacity duration-150"
+        style={{ opacity: position < 14 ? 0.35 : 1 }}
+      >
         {originalLabel}
       </div>
-      <div className="pointer-events-none absolute bottom-3 right-3.5 text-[11px] font-medium tracking-wide text-white/95 drop-shadow-sm whitespace-nowrap">
+      <div
+        className="pointer-events-none absolute bottom-3 right-3.5 text-[11px] font-medium tracking-wide text-white/95 drop-shadow-sm whitespace-nowrap transition-opacity duration-150"
+        style={{ opacity: position > 86 ? 0.35 : 1 }}
+      >
         {restoredLabel}
       </div>
 
@@ -112,7 +118,7 @@ export function BeforeAfterSlider({
         style={{ left: `${position}%` }}
         aria-hidden="true"
       >
-        <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#F7F4EE]/95 text-[#1C1917] shadow-lg flex items-center justify-center transition-transform duration-150 group-hover:scale-105 border border-black/10">
+        <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[var(--surface)]/95 text-[var(--ink)] shadow-lg flex items-center justify-center transition-transform duration-150 group-hover:scale-105 border border-[var(--rule-strong)]">
           <MoveHorizontal className="w-4 h-4" strokeWidth={1.75} />
         </div>
       </div>
@@ -124,7 +130,7 @@ export function BeforeAfterSlider({
         max={100}
         step={1}
         value={Math.round(position)}
-        aria-label={`Сравнить оригинал и реконструкцию: ${alt}`}
+        aria-label={`Сравнить «${originalLabel}» и «${restoredLabel}»: ${alt}`}
         onChange={(e) => setPosition(Number(e.target.value))}
         className="curtain-range absolute inset-0 w-full h-full opacity-0 z-10"
       />

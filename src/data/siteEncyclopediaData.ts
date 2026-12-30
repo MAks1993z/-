@@ -44,6 +44,9 @@ export interface EncyclopediaEntry {
   provenanceNote?: string;
   heroImageUrl?: string;
   heroCaption?: string;
+  heroCompareImageUrl?: string;
+  heroBeforeLabel?: string;
+  heroAfterLabel?: string;
   galleryImages?: EncyclopediaImage[];
   paragraphs: string[];
   highlights?: EncyclopediaHighlightGroup[];

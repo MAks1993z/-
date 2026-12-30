@@ -17,8 +17,10 @@ import {
   DriveFileItem,
   extractDriveFolderId,
   listDriveFolderContents,
+  normalizeDriveImageUrl,
 } from '../lib/driveClient';
 import { clearDriveAccessToken, ensureDriveAccessToken } from '../lib/firebase';
+import { BeforeAfterSlider } from './BeforeAfterSlider';
 
 type EditorTab = 'main' | 'text' | 'facts' | 'media';
 
@@ -57,6 +59,9 @@ function buildInitialDraft(
       provenanceNote: initialEntry.provenanceNote ?? '',
       heroImageUrl: initialEntry.heroImageUrl ?? '',
       heroCaption: initialEntry.heroCaption ?? '',
+      heroCompareImageUrl: initialEntry.heroCompareImageUrl ?? '',
+      heroBeforeLabel: initialEntry.heroBeforeLabel ?? '',
+      heroAfterLabel: initialEntry.heroAfterLabel ?? '',
       backupPdfUrl: initialEntry.backupPdfUrl ?? '',
       driveFolderUrl: initialEntry.driveFolderUrl ?? '',
       paragraphs: [...initialEntry.paragraphs],
@@ -98,6 +103,9 @@ function buildInitialDraft(
     provenanceNote: '',
     heroImageUrl: '',
     heroCaption: '',
+    heroCompareImageUrl: '',
+    heroBeforeLabel: '',
+    heroAfterLabel: '',
     backupPdfUrl: '',
     driveFolderUrl: '',
     paragraphs: [],
@@ -248,6 +256,8 @@ export function EntryEditorModal({
       ...draft,
       id: finalId,
       shortTitle: draft.shortTitle.trim() || draft.title.trim().slice(0, 80),
+      heroImageUrl: normalizeDriveImageUrl(draft.heroImageUrl),
+      heroCompareImageUrl: normalizeDriveImageUrl(draft.heroCompareImageUrl),
       paragraphs: splitParagraphs,
     };
 
@@ -281,6 +291,9 @@ export function EntryEditorModal({
         provenanceNote: prepared.provenanceNote.trim() || undefined,
         heroImageUrl: prepared.heroImageUrl.trim() || undefined,
         heroCaption: prepared.heroCaption.trim() || undefined,
+        heroCompareImageUrl: prepared.heroCompareImageUrl.trim() || undefined,
+        heroBeforeLabel: prepared.heroBeforeLabel.trim() || undefined,
+        heroAfterLabel: prepared.heroAfterLabel.trim() || undefined,
         backupPdfUrl: prepared.backupPdfUrl.trim(),
         driveFolderUrl: prepared.driveFolderUrl.trim() || undefined,
         paragraphs: prepared.paragraphs,
@@ -478,12 +491,12 @@ export function EntryEditorModal({
                   <input
                     type="text"
                     value={draft.heroImageUrl}
-                    onChange={(e) => update('heroImageUrl', e.target.value)}
+                    onChange={(e) => update('heroImageUrl', normalizeDriveImageUrl(e.target.value))}
                     placeholder="/assets/pdf-images/003_0.jpg"
-                    className="w-full px-3 py-2 bg-white border border-[#1C1917]/15 font-mono text-xs text-[#1C1917] focus:outline-none focus:border-[#1E3A8A]"
+                    className="w-full px-3 py-2 bg-white border border-[#1C1917]/15 font-mono text-xs text-[#1C1917] focus:outline-none focus:border-[#8C6A2E]"
                   />
                 </label>
-                {draft.heroImageUrl.trim() && (
+                {draft.heroImageUrl.trim() && !draft.heroCompareImageUrl.trim() && (
                   <div className="aspect-[16/9] max-w-md w-full overflow-hidden bg-[#EFEAE1] border border-[#1C1917]/12">
                     <img
                       src={draft.heroImageUrl}
@@ -499,9 +512,100 @@ export function EntryEditorModal({
                     type="text"
                     value={draft.heroCaption}
                     onChange={(e) => update('heroCaption', e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-[#1C1917]/15 text-[#1C1917] focus:outline-none focus:border-[#1E3A8A]"
+                    className="w-full px-3 py-2 bg-white border border-[#1C1917]/15 text-[#1C1917] focus:outline-none focus:border-[#8C6A2E]"
                   />
                 </label>
+
+                {/* Optional Before / After Slider for Article Hero Image */}
+                <div className="mt-4 bg-[var(--surface)] border border-[var(--rule)] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-medium text-[var(--ink)]">
+                        Сравнение «Было / Стало» (необязательно)
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[var(--ink-muted)] leading-snug">
+                        Работает только для заглавной картинки статьи: добавьте ссылку на старый снимок, чтобы появилась подвижная полоса сравнения.
+                      </p>
+                    </div>
+                    {draft.heroCompareImageUrl.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          update('heroCompareImageUrl', '');
+                          update('heroBeforeLabel', '');
+                          update('heroAfterLabel', '');
+                        }}
+                        className="text-[11px] text-[var(--ink-muted)] hover:text-red-700 cursor-pointer shrink-0"
+                      >
+                        Убрать сравнение
+                      </button>
+                    )}
+                  </div>
+
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-medium text-[var(--ink-muted)]">
+                      Старое фото (путь /assets/... или ссылка https://..., в т.ч. Google Диск)
+                    </span>
+                    <input
+                      type="text"
+                      value={draft.heroCompareImageUrl}
+                      onChange={(e) =>
+                        update('heroCompareImageUrl', normalizeDriveImageUrl(e.target.value))
+                      }
+                      placeholder="https://... или /assets/..."
+                      className="w-full px-3 py-2 bg-white border border-[#1C1917]/15 font-mono text-xs text-[#1C1917] focus:outline-none focus:border-[#8C6A2E]"
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                        Подпись слева (старое фото)
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={FIELD_LIMITS.heroCompareLabel}
+                        value={draft.heroBeforeLabel}
+                        onChange={(e) => update('heroBeforeLabel', e.target.value)}
+                        placeholder="Было"
+                        className="w-full px-3 py-1.5 bg-white border border-[#1C1917]/15 text-xs text-[#1C1917] focus:outline-none focus:border-[#8C6A2E]"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                        Подпись справа (главное фото)
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={FIELD_LIMITS.heroCompareLabel}
+                        value={draft.heroAfterLabel}
+                        onChange={(e) => update('heroAfterLabel', e.target.value)}
+                        placeholder="Стало"
+                        className="w-full px-3 py-1.5 bg-white border border-[#1C1917]/15 text-xs text-[#1C1917] focus:outline-none focus:border-[#8C6A2E]"
+                      />
+                    </label>
+                  </div>
+
+                  {draft.heroImageUrl.trim() && draft.heroCompareImageUrl.trim() && (
+                    <div className="space-y-1.5 pt-1">
+                      <p className="text-[11px] text-[var(--ink-muted)]">
+                        Предпросмотр — потяните полосу посередине:
+                      </p>
+                      <div className="max-w-md w-full bg-[var(--surface)] border border-[var(--rule)] p-1.5">
+                        <BeforeAfterSlider
+                          originalUrl={draft.heroCompareImageUrl}
+                          restoredUrl={draft.heroImageUrl}
+                          originalLabel={draft.heroBeforeLabel.trim() || 'Было'}
+                          restoredLabel={draft.heroAfterLabel.trim() || 'Стало'}
+                          alt={draft.title || 'Предпросмотр сравнения'}
+                          aspectClass="aspect-[16/10]"
+                          initialPosition={50}
+                          loading="eager"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <label className="block space-y-1.5 pt-2 border-t border-[#1C1917]/10">

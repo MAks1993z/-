@@ -66,6 +66,20 @@ export function buildDriveImageUrl(fileId: string, size = 1600): string {
   return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${size}`;
 }
 
+export function normalizeDriveImageUrl(raw: string, size = 1600): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const fileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (fileMatch?.[1]) {
+    return buildDriveImageUrl(fileMatch[1], size);
+  }
+  const openMatch = trimmed.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/);
+  if (openMatch?.[1]) {
+    return buildDriveImageUrl(openMatch[1], size);
+  }
+  return trimmed;
+}
+
 export async function listDriveFolderContents(
   folderId: string,
   accessToken: string

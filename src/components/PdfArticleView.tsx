@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { EditableSiteEntry } from '../lib/siteValidation';
+import { BeforeAfterSlider } from './BeforeAfterSlider';
 
 interface PdfArticleViewProps {
   entry: EditableSiteEntry;
@@ -33,10 +34,27 @@ export function PdfArticleView({
   onBackToSection,
   onSelectEntry,
 }: PdfArticleViewProps) {
+  const beforeLabel = entry.heroBeforeLabel?.trim() || 'Было';
+  const afterLabel = entry.heroAfterLabel?.trim() || 'Стало';
+  const hasHeroCompare = Boolean(entry.heroImageUrl && entry.heroCompareImageUrl);
+
+  const heroImages: { url: string; caption: string }[] = entry.heroImageUrl
+    ? hasHeroCompare && entry.heroCompareImageUrl
+      ? [
+          {
+            url: entry.heroImageUrl,
+            caption: `${afterLabel} · ${entry.heroCaption ?? entry.title}`,
+          },
+          {
+            url: entry.heroCompareImageUrl,
+            caption: `${beforeLabel} · ${entry.heroCaption ?? entry.title}`,
+          },
+        ]
+      : [{ url: entry.heroImageUrl, caption: entry.heroCaption ?? entry.title }]
+    : [];
+
   const allImages: { url: string; caption: string }[] = [
-    ...(entry.heroImageUrl
-      ? [{ url: entry.heroImageUrl, caption: entry.heroCaption ?? entry.title }]
-      : []),
+    ...heroImages,
     ...(entry.galleryImages ?? []).map((g) => ({
       url: g.url,
       caption: g.caption,
@@ -158,20 +176,44 @@ export function PdfArticleView({
         <div className="lg:col-span-7 space-y-8">
           {entry.heroImageUrl && (
             <figure>
-              <button
-                type="button"
-                onClick={() => setZoomIndex(0)}
-                className="block w-full bg-[var(--surface)] border border-[var(--rule)] p-2 shadow-sm cursor-pointer group overflow-hidden"
-              >
-                <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--surface-muted)]">
-                  <img
-                    src={entry.heroImageUrl}
+              {hasHeroCompare && entry.heroCompareImageUrl ? (
+                <div className="relative bg-[var(--surface)] border border-[var(--rule)] p-2 shadow-sm">
+                  <BeforeAfterSlider
+                    originalUrl={entry.heroCompareImageUrl}
+                    restoredUrl={entry.heroImageUrl}
+                    originalLabel={beforeLabel}
+                    restoredLabel={afterLabel}
                     alt={entry.title}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    aspectClass="aspect-[16/10]"
+                    initialPosition={50}
+                    loading="eager"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setZoomIndex(0)}
+                    aria-label="Открыть фото на весь экран"
+                    title="Открыть на весь экран"
+                    className="absolute top-4 right-4 z-20 inline-flex items-center justify-center w-8 h-8 bg-[#11110F]/65 hover:bg-[#11110F]/90 text-white transition-colors cursor-pointer"
+                  >
+                    <Maximize2 className="w-4 h-4" strokeWidth={1.75} />
+                  </button>
                 </div>
-              </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setZoomIndex(0)}
+                  className="block w-full bg-[var(--surface)] border border-[var(--rule)] p-2 shadow-sm cursor-pointer group overflow-hidden"
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--surface-muted)]">
+                    <img
+                      src={entry.heroImageUrl}
+                      alt={entry.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    />
+                  </div>
+                </button>
+              )}
               {entry.heroCaption && (
                 <figcaption className="mt-2.5 text-xs font-display italic text-[var(--ink-muted)]">
                   {entry.heroCaption}
@@ -205,9 +247,7 @@ export function PdfArticleView({
           {/* Carousel Gallery (including photos imported from Google Drive folder) */}
           {gallery.length > 0 && (() => {
             const activePhoto = gallery[safeCarouselIndex];
-            const lightboxIdx = entry.heroImageUrl
-              ? safeCarouselIndex + 1
-              : safeCarouselIndex;
+            const lightboxIdx = heroImages.length + safeCarouselIndex;
             return (
               <section
                 aria-label="Фотогалерея"

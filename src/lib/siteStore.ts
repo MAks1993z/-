@@ -145,6 +145,18 @@ export async function loadPublicSiteOverlay(): Promise<PublicSiteOverlay> {
             ? data.heroImageUrl
             : undefined,
         heroCaption: cleanedCaption || undefined,
+        heroCompareImageUrl:
+          typeof data.heroCompareImageUrl === 'string'
+            ? data.heroCompareImageUrl
+            : undefined,
+        heroBeforeLabel:
+          typeof data.heroBeforeLabel === 'string'
+            ? data.heroBeforeLabel
+            : undefined,
+        heroAfterLabel:
+          typeof data.heroAfterLabel === 'string'
+            ? data.heroAfterLabel
+            : undefined,
         backupPdfUrl: typeof data.backupPdfUrl === 'string' ? data.backupPdfUrl : '',
         driveFolderUrl:
           typeof data.driveFolderUrl === 'string' && data.driveFolderUrl
@@ -240,6 +252,9 @@ export async function saveSiteEntry(draft: EntryDraftInput): Promise<void> {
     provenanceNote: draft.provenanceNote.trim(),
     heroImageUrl: draft.heroImageUrl.trim(),
     heroCaption: draft.heroCaption.trim(),
+    heroCompareImageUrl: draft.heroCompareImageUrl.trim(),
+    heroBeforeLabel: draft.heroBeforeLabel.trim(),
+    heroAfterLabel: draft.heroAfterLabel.trim(),
     backupPdfUrl: draft.backupPdfUrl.trim(),
     driveFolderUrl: draft.driveFolderUrl.trim(),
     paragraphs: draft.paragraphs.map((p) => p.trim()).filter(Boolean),
